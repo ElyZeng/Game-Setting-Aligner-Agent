@@ -1,19 +1,23 @@
 Game: Shadow of the Tomb Raider
 Platform: Steam
 Issue: #12
-Phase: Registry Read; Write blocked by Issue #4
+Phase: COMPLETE (2026-12-07). Full Read + Guarded Registry Write + Live UI (Win32 Setup dialog) + Persistence + Pristine Restore verified on .9 (Steam App ID 750920, build 11668867, exe ProductVersion 1.0, fingerprint db59e22d804ab9c5349a5ac00856e88eecb727d84f9106c888fd176be061f2cb).
 
-中文指示
-1. 在 01-read-evidence 放入 Game GUI 與 Registry Read 對照。
-2. 在 02-diagnostic-output 放入兩種 ZIP；不要額外匯出完整 Registry。
-3. Issue #4 完成後，03 必須證明只修改目標 Registry Value。
-4. 04 必須包含 Registry Backup 與 Restore 證據。
+Stage 4 (Live Read validation) - DONE (2026-12-07)
+- Launched Shadow of the Tomb Raider on .9 and inspected the native Win32 Setup dialog (Display and Graphics tabs, hwnd enumerated via EnumChildWindows / CB_GETCOUNT / CB_GETLBTEXT / BM_GETCHECK) alongside HKCU\Software\Eidos Montreal\Shadow of the Tomb Raider\Graphics:
+  - Resolution (ComboBox id=2008): cur=27 ('3840 x 2160') <-> FullscreenWidth=3840, FullscreenHeight=2160 -> '3840x2160' (Pass).
+  - Screen Mode (Button id=2004 Fullscreen=1, Button id=2007 Exclusive Fullscreen=1): <-> 'Exclusive Fullscreen' (Pass).
+  - VSync (ComboBox id=2005, items=[0='Off', 1='On', 2='Half Refresh Rate']): cur=0 <-> VSync=0, ForceHalfRefreshRate=0 -> 'Off' / 'Unlimited' (Pass).
+  - Dynamic Resolution / Resolution Modifier (Trackbar id=2141, Static id=2143 '100%'): <-> ResolutionModifier=1000 -> 'Off (100%)' (Pass).
+  - Upscaling & Upscaling Mode:
+    - Intel XeSS (ComboBox id=2159): items=[0='Off', 1='Performance', 2='Balanced', 3='Quality', 4='Ultra Quality'] <-> Registry XESS (0..4).
+    - NVIDIA RTX DLSS (ComboBox id=2157): items=[0='Off', 1='Performance', 2='Balanced', 3='Quality', 4='Ultra Performance'] <-> Registry DLSS (0..4).
+    - AMD FidelityFX CAS (Button id=2158): check=0/1 <-> Registry CAS (0..1).
+    - Fixed _parse_registry_json and _write_registry_json to parse and write XESS/DLSS quality modes (previously _parse_registry_json returned upscaling_mode='N/A' and _write_registry_json only checked UpscaleMethod/UpscaleQuality).
 
-English Instructions
-1. Collect Registry-backed read comparisons and diagnostics first.
-2. Do not export unrelated Registry data.
-3. Wait for recoverable Registry backup/rollback before Write testing.
-
-停止條件 / Stop Conditions
-- Issue #4 未完成時禁止 Write。
-- Never test Registry writes without a recoverable backup.
+Stage 5 & 6 (Writer dev + Live Write/Persistence validation) - DONE (2026-12-07)
+- Added verified[] entry (L3 across resolution, screen_mode, vsync, frame_limit, upscaling, upscaling_mode) to config_manager/profiles/shadow-of-the-tomb-raider.json.
+- Round A (17/17 cases via guarded backup_and_write + registry_io diff-only write + read-back + snapshot restore + restore_pristine_backup): 17/17 PASS, zero side changes, exact baseline restored.
+- Round B (live launch after guarded write of resolution=1920x1080, screen_mode=Borderless Fullscreen, vsync=On, frame_limit=Half Refresh Rate, upscaling=XeSS, upscaling_mode=Quality):
+  - Setup dialog Win32 controls confirmed live: Fullscreen check=1, Exclusive Fullscreen check=0, Resolution cur=15 ('1920 x 1080'), Intel XeSS cur=3 ('Quality'), Vsync cur=2 ('Half Refresh Rate').
+  - Graceful exit -> Registry readback confirmed all 6 settings persisted -> exact baseline snapshot restored (live_equals_baseline=True).

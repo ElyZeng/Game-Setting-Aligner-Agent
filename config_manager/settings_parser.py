@@ -414,7 +414,7 @@ def setting_options_for_game(
             return ["—", "Off", "FSR"]
         if key == UPSCALING_MODE:
             return ["—", "Ultra Quality", "Quality", "Balanced", "Performance"] if upscaling_method == "FSR" else ["—"]
-    if "horizon zero dawn" in name or "shadow of the tomb raider" in name:
+    if "horizon zero dawn" in name:
         if key == SCREEN_MODE:
             # _parse_registry_json can emit "Borderless Fullscreen" /
             # "Exclusive Fullscreen" for these two titles (Fullscreen=1, by
@@ -428,6 +428,53 @@ def setting_options_for_game(
             return ["—", "Off", "DLSS", "FSR", "CAS", "XeSS"]
         if key == UPSCALING_MODE:
             return ["—", "Ultra Performance", "Performance", "Balanced", "Quality", "Ultra Quality"] if upscaling_method not in {None, "Off"} else ["—"]
+    if "shadow of the tomb raider" in name:
+        if key == SCREEN_MODE:
+            return ["—", "Windowed", "Borderless Fullscreen", "Exclusive Fullscreen"]
+        if key == FRAME_LIMIT:
+            return ["—", "Unlimited", "Half Refresh Rate"]
+        if key == DYNAMIC_RESOLUTION:
+            return ["—"]
+        if key == UPSCALING:
+            return ["—", "Off", "DLSS", "CAS", "XeSS"]
+        if key == UPSCALING_MODE:
+            sottr_modes = {
+                "XeSS": ["Performance", "Balanced", "Quality", "Ultra Quality"],
+                "DLSS": ["Performance", "Balanced", "Quality", "Ultra Performance"],
+            }
+            return ["—", *sottr_modes.get(upscaling_method or "", [])]
+        if key in {FRAME_GENERATION, QUICK_PRESET}:
+            return ["—"]
+    if "hogwarts legacy" in name:
+        if key == SCREEN_MODE:
+            return ["—", "Fullscreen", "Borderless Windowed", "Windowed"]
+        if key == FRAME_LIMIT:
+            return ["—", "30 FPS", "60 FPS", "120 FPS", "144 FPS", "165 FPS", "240 FPS", "360 FPS", "Unlimited"]
+        if key == UPSCALING:
+            return ["—", "Off", "XeSS", "FSR 1", "FSR 2", "FSR 3", "DLSS", "NIS"]
+        if key == UPSCALING_MODE:
+            hl_modes = {
+                "XeSS": ["Ultra Quality Plus", "Ultra Quality", "Quality", "Balanced", "Performance", "Ultra Performance"],
+                "FSR 2": ["Quality", "Balanced", "Performance", "Ultra Performance"],
+                "FSR 3": ["Quality", "Balanced", "Performance", "Ultra Performance"],
+                "FSR 1": ["Ultra Quality", "Quality", "Balanced", "Performance"],
+                "NIS": ["Ultra Quality", "Quality", "Balanced", "Performance"],
+                "DLSS": ["Auto", "Ultra Quality", "Quality", "Balanced", "Performance", "Ultra Performance"],
+            }
+            return ["—", *hl_modes.get(upscaling_method or "", [])]
+        if key == FRAME_GENERATION:
+            return ["—", "Off", "On"]
+        if key == QUICK_PRESET:
+            return ["—", "Low", "Medium", "High", "Ultra"]
+    if "clair obscur" in name or "expedition 33" in name:
+        if key == UPSCALING:
+            return ["—", "TSR", "XeSS", "DLSS", "FSR"]
+        if key == UPSCALING_MODE:
+            return ["—", "1", "2", "3", "4", "5", "6", "7"] if upscaling_method not in {None, "Off"} else ["—"]
+        if key == FRAME_GENERATION:
+            return ["—", "Off", "On (mode 1)"]
+        if key == QUICK_PRESET:
+            return ["—", "Low", "Medium", "High", "Epic", "Cinematic"]
     if "death stranding 2" in name:
         if key == SCREEN_MODE:
             # DS2-specific: _parse_registry_json's is_ds2 override emits
@@ -502,7 +549,10 @@ def setting_options_for_game(
 
 def is_setting_writable_for_game(game_name: str, key: str) -> bool:
     """Return whether the GUI should offer an Apply dropdown for this setting."""
-    if "cyberpunk" in game_name.casefold() and key in {DYNAMIC_RESOLUTION, FRAME_GENERATION}:
+    name = game_name.casefold()
+    if "cyberpunk" in name and key in {DYNAMIC_RESOLUTION, FRAME_GENERATION}:
+        return False
+    if "shadow of the tomb raider" in name and key in {DYNAMIC_RESOLUTION, FRAME_GENERATION, QUICK_PRESET}:
         return False
     return True
 
@@ -799,6 +849,99 @@ def _parse_expedition_33(content: str) -> Dict[str, Optional[str]]:
         value = next(iter(quality_values))
         r[QUICK_PRESET] = quality_map.get(value, f"Quality Level {value}")
     elif quality_values:
+        r[QUICK_PRESET] = "Custom"
+    return r
+
+
+HOGWARTS_SCALABILITY_KEYS = (
+    "sg.ViewDistanceQuality",
+    "sg.AntiAliasingQuality",
+    "sg.ShadowQuality",
+    "sg.PostProcessQuality",
+    "sg.TextureQuality",
+    "sg.EffectsQuality",
+    "sg.FoliageQuality",
+    "sg.ShadingQuality",
+    "sg.VolumetricsQuality",
+    "sg.SkyQuality",
+    "sg.PopulationQuality",
+)
+
+HOGWARTS_UPSCALE_MODES: Dict[str, tuple[str, str]] = {
+    "None": ("Off", "N/A"),
+    "DLSS_Off": ("Off", "N/A"),
+    "DLSS_Auto": ("DLSS", "Auto"),
+    "DLSS_UltraPerformance": ("DLSS", "Ultra Performance"),
+    "DLSS_Performance": ("DLSS", "Performance"),
+    "DLSS_Balanced": ("DLSS", "Balanced"),
+    "DLSS_Quality": ("DLSS", "Quality"),
+    "DLSS_UltraQuality": ("DLSS", "Ultra Quality"),
+    "AMD_FSR_Performance": ("FSR 1", "Performance"),
+    "AMD_FSR_Balanced": ("FSR 1", "Balanced"),
+    "AMD_FSR_Quality": ("FSR 1", "Quality"),
+    "AMD_FSR_UltraQuality": ("FSR 1", "Ultra Quality"),
+    "AMD_FSR2_UltraPerformance": ("FSR 2", "Ultra Performance"),
+    "AMD_FSR2_Performance": ("FSR 2", "Performance"),
+    "AMD_FSR2_Balanced": ("FSR 2", "Balanced"),
+    "AMD_FSR2_Quality": ("FSR 2", "Quality"),
+    "AMD_FSR3_UltraPerformance": ("FSR 3", "Ultra Performance"),
+    "AMD_FSR3_Performance": ("FSR 3", "Performance"),
+    "AMD_FSR3_Balanced": ("FSR 3", "Balanced"),
+    "AMD_FSR3_Quality": ("FSR 3", "Quality"),
+    "Intel_XeSS_UltraPerformance": ("XeSS", "Ultra Performance"),
+    "Intel_XeSS_Performance": ("XeSS", "Performance"),
+    "Intel_XeSS_Balanced": ("XeSS", "Balanced"),
+    "Intel_XeSS_Quality": ("XeSS", "Quality"),
+    "Intel_XeSS_UltraQuality": ("XeSS", "Ultra Quality"),
+    "Intel_XeSS_UltraQualityPlus": ("XeSS", "Ultra Quality Plus"),
+    "NIS_Performance": ("NIS", "Performance"),
+    "NIS_Balanced": ("NIS", "Balanced"),
+    "NIS_Quality": ("NIS", "Quality"),
+    "NIS_UltraQuality": ("NIS", "Ultra Quality"),
+}
+
+
+def _parse_hogwarts_legacy(content: str) -> Dict[str, Optional[str]]:
+    """Parse Hogwarts Legacy's PhoenixGameSettings INI and scalability preset."""
+    r = _parse_unreal_ini(content)
+    kv = _parse_ini_kv(content)
+    has_phoenix = "[/script/phoenix.phoenixgamesettings]" in content.casefold()
+
+    if has_phoenix and r[VSYNC] is None:
+        # UPhoenixGameSettings CDO default for bUseVSync is True (omitted by UE SaveConfig when True)
+        r[VSYNC] = "On"
+
+    if kv.get("bFrameRateUncapped", "").lower() == "true":
+        r[FRAME_LIMIT] = "Unlimited"
+    elif has_phoenix and r[FRAME_LIMIT] is None:
+        # UPhoenixGameSettings CDO default for FrameRateLimit is 60.000000 (omitted by UE SaveConfig when 60)
+        r[FRAME_LIMIT] = "60 FPS"
+
+    upscale_raw = kv.get("UpscaleMode")
+    if upscale_raw is not None:
+        if upscale_raw == "" or upscale_raw in {"None", "DLSS_Off"}:
+            r[UPSCALING] = "Off"
+            r[UPSCALING_MODE] = "N/A"
+        elif upscale_raw in HOGWARTS_UPSCALE_MODES:
+            r[UPSCALING], r[UPSCALING_MODE] = HOGWARTS_UPSCALE_MODES[upscale_raw]
+        else:
+            r[UPSCALING] = upscale_raw
+            r[UPSCALING_MODE] = "N/A"
+
+    fg_raw = kv.get("NvidiaFrameGeneration")
+    if fg_raw is not None:
+        r[FRAME_GENERATION] = "On" if fg_raw.lower() == "true" else "Off"
+
+    preset_map = {"0": "Low", "1": "Medium", "2": "High", "3": "Ultra"}
+    scalability_vals = {kv[k] for k in HOGWARTS_SCALABILITY_KEYS if k in kv}
+    gcp = kv.get("GPUConfigPreset")
+    if len(scalability_vals) == 1:
+        val = next(iter(scalability_vals))
+        if gcp in preset_map and gcp != val:
+            r[QUICK_PRESET] = "Custom"
+        else:
+            r[QUICK_PRESET] = preset_map.get(val, "Custom")
+    elif scalability_vals:
         r[QUICK_PRESET] = "Custom"
     return r
 
@@ -1352,15 +1495,20 @@ def _parse_registry_json(content: str, game_hint: str = "") -> Dict[str, Optiona
         r[UPSCALING] = m
         r[UPSCALING_MODE] = q if m != "Off" and q else "N/A"
     elif dlss is not None or xess is not None:
+        xess_mode_map = {1: "Performance", 2: "Balanced", 3: "Quality", 4: "Ultra Quality"}
+        dlss_mode_map = {1: "Performance", 2: "Balanced", 3: "Quality", 4: "Ultra Performance"}
         if xess and xess != 0:
             r[UPSCALING] = "XeSS"
+            r[UPSCALING_MODE] = xess_mode_map.get(xess, "N/A")
         elif dlss and dlss != 0:
             r[UPSCALING] = "DLSS"
+            r[UPSCALING_MODE] = dlss_mode_map.get(dlss, "N/A")
         elif cas and cas != 0:
             r[UPSCALING] = "CAS"
+            r[UPSCALING_MODE] = "N/A"
         else:
             r[UPSCALING] = "Off"
-        r[UPSCALING_MODE] = "N/A"
+            r[UPSCALING_MODE] = "N/A"
 
     # Frame Generation
     fg = gfx.get("FrameGen")
@@ -1523,6 +1671,9 @@ def extract_key_settings(
 
     if "clair obscur" in name_lower or "expedition 33" in name_lower:
         return _parse_expedition_33(_content_for("GameUserSettings.ini"))
+
+    if "hogwarts legacy" in name_lower:
+        return _parse_hogwarts_legacy(_content_for("GameUserSettings.ini"))
 
     if "street fighter" in name_lower or "streetfighter" in name_lower:
         return _parse_sf6(_content_for("config.ini"))

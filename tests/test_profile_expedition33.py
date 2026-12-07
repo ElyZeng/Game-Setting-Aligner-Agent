@@ -93,21 +93,41 @@ class TestReadParity:
                 assert result == extract_key_settings(other_name, _files(content))
 
 
-class TestWriteNowSkipped:
-    """Confirms write_settings() no longer silently writes this title's
-    GameUserSettings.ini (the behaviour change explicitly approved by the
-    user on 2026-11-09, fixing a pre-existing legacy bug uncovered by this
-    migration's research rather than a regression introduced by it)."""
+class TestWriteSupport:
+    """Confirms write_settings() dispatches through the dedicated
+    expedition_33_write function (updating sg.*Quality keys,
+    CurrentSelectedUpscaler, CurrentSelectedUpscalerQualityMode, and
+    CurrentSelectedFrameGenerationMode) while un-profiled variants still
+    skip cleanly."""
 
-    def test_write_settings_reports_unknown_parser_type(self, tmp_path):
+    def test_write_settings_updates_scalability_and_upscaler_fields(self, tmp_path):
         content = _config()
         path = tmp_path / "GameUserSettings.ini"
         path.write_text(content, encoding="utf-8")
 
-        results = write_settings(GAME, _files(content, str(path)), {"quick_preset": "Low"})
+        results = write_settings(
+            GAME,
+            _files(content, str(path)),
+            {
+                "resolution": "1920x1080",
+                "screen_mode": "Windowed",
+                "vsync": "On",
+                "frame_limit": "60 FPS",
+                "upscaling": "TSR",
+                "upscaling_mode": "4",
+                "frame_generation": "Off",
+                "quick_preset": "High",
+            },
+        )
 
-        assert results == [
-            {"path": "", "status": "skipped", "detail": f"Unknown parser type for '{GAME}'"}
-        ]
-        # and, crucially, the file on disk was never touched
-        assert path.read_text(encoding="utf-8") == content
+        assert results[0]["status"] == "ok"
+        updated = path.read_text(encoding="utf-8")
+        parsed = extract_key_settings(GAME, _files(updated, str(path)))
+        assert parsed["resolution"] == "1920x1080"
+        assert parsed["screen_mode"] == "Windowed"
+        assert parsed["vsync"] == "On"
+        assert parsed["frame_limit"] == "60 FPS"
+        assert parsed["upscaling"] == "TSR"
+        assert parsed["upscaling_mode"] == "4"
+        assert parsed["frame_generation"] == "Off"
+        assert parsed["quick_preset"] == "High"

@@ -202,6 +202,7 @@ class TestReadParitySOTTR:
         assert via_profile["screen_mode"] == "Exclusive Fullscreen"
         assert via_profile["vsync"] == "Off"
         assert via_profile["upscaling"] == "XeSS"
+        assert via_profile["upscaling_mode"] == "Performance"
 
     def test_real_workstation_content_matches_legacy(self):
         """Exact byte-for-byte registry value blob copied from this
@@ -276,3 +277,39 @@ class TestWriteStillReachesLegacyRegistryPath:
             profile = profile_dispatch.find_profile(name)
             assert profile is not None
             assert profile.writer_fn is None
+
+    def test_sottr_upscaling_and_frame_limit_round_trip(self, monkeypatch):
+        from config_manager import registry_io
+        from config_manager.settings_parser import setting_options_for_game
+
+        root_key = "HKCU\\Software\\Eidos Montreal\\Shadow of the Tomb Raider\\"
+        graphics_key = "HKCU\\Software\\Eidos Montreal\\Shadow of the Tomb Raider\\\\Graphics"
+        for method in ("Off", "CAS", "XeSS", "DLSS"):
+            modes = setting_options_for_game(SOTTR, "upscaling_mode", upscaling_method=method)[1:] or ["N/A"]
+            for mode in modes:
+                fake = FakeWinreg({
+                    root_key: {},
+                    graphics_key: {
+                        "Fullscreen": (1, 4), "ExclusiveFullscreen": (1, 4),
+                        "FullscreenWidth": (3840, 4), "FullscreenHeight": (2160, 4),
+                        "RefreshRate": (144, 4), "ForceHalfRefreshRate": (0, 4),
+                        "VSync": (0, 4), "ResolutionModifier": (1000, 4),
+                        "DLSS": (0, 4), "XESS": (1, 4), "CAS": (0, 4),
+                    },
+                })
+                monkeypatch.setattr(registry_io, "default_backend", lambda f=fake: f)
+                content = registry_io.read_key_as_json(
+                    "HKEY_CURRENT_USER\\Software\\Eidos Montreal\\Shadow of the Tomb Raider\\", fake
+                )["content"]
+                files = _sottr_files_production_shape(content)
+                payload = {"upscaling": method}
+                if mode != "N/A":
+                    payload["upscaling_mode"] = mode
+                results = write_settings(SOTTR, files, payload)
+                assert results[0]["status"] == "ok", results
+                updated = registry_io.read_key_as_json(
+                    "HKEY_CURRENT_USER\\Software\\Eidos Montreal\\Shadow of the Tomb Raider\\", fake
+                )["content"]
+                parsed = extract_key_settings(SOTTR, _sottr_files_production_shape(updated))
+                assert parsed["upscaling"] == method
+                assert parsed["upscaling_mode"] == mode

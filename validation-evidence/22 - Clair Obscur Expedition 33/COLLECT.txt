@@ -1,0 +1,19 @@
+Game: Clair Obscur: Expedition 33
+Platform: Steam
+Issue: TBD
+Phase: COMPLETE (2026-12-07). Dedicated Writer + Profile verified[] + Round A (20/20 PASS) + Round B Live Launch/Exit Persistence verified on .9 (Steam App ID 1903340, Steam build 23765773, fingerprint 463dd0e41a69df6daef259c29b513eadf1909d51a65b3e1f8cd4001147c975e0).
+
+Stage 1-5 (Discovery + Dedicated Writer dev) - DONE (2026-12-07)
+- Installed on .9 at D:\SteamLibrary\steamapps\common\Expedition 33 (Steam App ID 1903340, Steam build 23765773, detect_anticheat()=[]).
+- Config path: %LOCALAPPDATA%\Sandfall\Saved\Config\Windows\GameUserSettings.ini (fingerprint: 463dd0e41a69df6daef259c29b513eadf1909d51a65b3e1f8cd4001147c975e0).
+- Implemented _write_expedition_33_ini in config_manager/settings_writer.py and registered expedition_33_write in config_manager/profile_functions.py:
+  - Patches all sg.*Quality keys (excluding sg.ResolutionQuality) for quick_preset (0=Low, 1=Medium, 2=High, 3=Epic, 4=Cinematic), resolving the legacy GPUConfigPreset mismatch.
+  - Patches CurrentSelectedUpscaler and CurrentSelectedUpscalerQualityMode for upscaling/upscaling_mode, and CurrentSelectedFrameGenerationMode (0/1) for frame_generation.
+  - Preserves _detect_parser_type() -> 'unknown' fallback guard for un-profiled name variants.
+
+Stage 6 (Round A + Round B Live Validation on .9) - DONE (2026-12-07)
+- Round A: 20/20 cases across all 9 settings passed guarded backup_and_write -> read-back -> byte-exact restore + restore_pristine_backup check.
+- Round B (live launch via steam://rungameid/1903340 -> autosave/title screen -> graceful close):
+  - resolution, screen_mode, dynamic_resolution, upscaling, upscaling_mode, and frame_generation persisted in GameUserSettings.ini across launch and graceful exit -> marked L3 (write_persist).
+  - quick_preset (sg.*Quality), vsync, and frame_limit in GameUserSettings.ini are re-synced on startup from the binary GVAS file Saved\SaveGames\<steamid>\SharedGameUserSettings.sav (SF_EngineSettingsData) -> honestly marked L2 (write_safe) in clair-obscur-expedition-33.json.
+  - Baseline GameUserSettings.ini restored byte-for-byte after validation.

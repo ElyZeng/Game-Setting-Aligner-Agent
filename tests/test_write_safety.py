@@ -469,12 +469,19 @@ def test_expedition_33_not_routed_to_generic_unreal_writer(tmp_path):
 
     assert _detect_parser_type("Clair Obscur: Expedition 33", files) == "unknown"
 
-    results = write_settings("Clair Obscur: Expedition 33", files, {"quick_preset": "Low"})
-    assert results == [
-        {"path": "", "status": "skipped", "detail": "Unknown parser type for 'Clair Obscur: Expedition 33'"}
+    # Un-profiled variant still skips via _detect_parser_type -> "unknown":
+    results_variant = write_settings("Expedition 33", files, {"quick_preset": "Low"})
+    assert results_variant == [
+        {"path": "", "status": "skipped", "detail": "Unknown parser type for 'Expedition 33'"}
     ]
-    # and, crucially, the file on disk was never touched
     assert path.read_text(encoding="utf-8") == content
+
+    # Exact profile match now uses dedicated expedition_33_write (patches sg.*Quality, not GPUConfigPreset):
+    results_profile = write_settings("Clair Obscur: Expedition 33", files, {"quick_preset": "Low"})
+    assert results_profile[0]["status"] == "ok"
+    updated = path.read_text(encoding="utf-8")
+    assert "sg.ViewDistanceQuality=0" in updated
+    assert "GPUConfigPreset" not in updated
 
 
 # ── S6: values must be ones the game offers ─────────────────────────

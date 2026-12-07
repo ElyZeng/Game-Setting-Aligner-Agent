@@ -46,16 +46,59 @@ def _safe_write(path: str, content: str) -> None:
     atomic_write_text(path, content)
 
 def forza_auxiliary_paths(config_files: List[Dict[str, Any]]) -> List[str]:
-    """Return Forza files that persist settings outside UserConfigSelections."""
+    """Return Forza/Hogwarts auxiliary files that persist settings alongside the main config."""
     paths: List[str] = []
     for config_file in config_files:
-        config_path = Path(str(config_file.get("expanded_path", "")))
+        expanded = str(config_file.get("expanded_path", ""))
+        config_path = Path(expanded)
         if (
             config_path.name == "UserConfigSelections"
             and config_path.parent.name == "ForzaUserConfigSelections"
         ):
             paths.append(str(config_path.parent.parent.parent / "fullscreen_choice"))
+    paths.extend(hogwarts_auxiliary_paths(config_files))
     return paths
+
+
+def hogwarts_auxiliary_paths(config_files: List[Dict[str, Any]]) -> List[str]:
+    """Return Hogwarts Legacy SavedUserOptions.sav files that mirror GameUserSettings.ini."""
+    paths: List[str] = []
+    for config_file in config_files:
+        expanded = str(config_file.get("expanded_path", ""))
+        config_path = Path(expanded)
+        if (
+            config_path.name.casefold() == "gameusersettings.ini"
+            and "hogwarts legacy" in expanded.casefold()
+            and config_path.parent.parent.name.casefold() == "config"
+        ):
+            save_games = config_path.parent.parent.parent / "SaveGames"
+            if save_games.is_dir():
+                for sav in sorted(save_games.glob("*/SavedUserOptions.sav")):
+                    if sav.is_file():
+                        paths.append(str(sav))
+    return paths
+
+
+def patch_hogwarts_saved_user_options_bytes(
+    data: bytes, settings: Dict[str, Optional[str]]
+) -> Optional[bytes]:
+    """Patch the embedded GameUserSettings.ini byte array inside a Hogwarts Legacy SavedUserOptions.sav GVAS file."""
+    marker = b"[/Script/Phoenix.PhoenixGameSettings]"
+    idx = data.find(marker)
+    if idx < 30:
+        return None
+    n = int.from_bytes(data[idx - 4:idx], "little")
+    total = int.from_bytes(data[idx - 30:idx - 22], "little")
+    if total != n + 4 or idx + n > len(data):
+        return None
+    ini_text = data[idx:idx + n].decode("utf-8", errors="replace")
+    patched_text = _write_hogwarts_legacy_ini(ini_text, settings)
+    patched_bytes = patched_text.encode("utf-8")
+    new_n = len(patched_bytes)
+    header = bytearray(data[:idx])
+    header[idx - 30:idx - 22] = (new_n + 4).to_bytes(8, "little")
+    header[idx - 4:idx] = new_n.to_bytes(4, "little")
+    return bytes(header) + patched_bytes + data[idx + n:]
 
 
 def _replace_ini_value(content: str, key: str, new_value: str) -> str:
@@ -645,6 +688,148 @@ def _write_unreal_ini(
         preset_to_int = {"Low": "0", "Medium": "1", "High": "2", "Ultra": "3", "Custom": "-1"}
         gcp_val = preset_to_int.get(val, "-1")
         result = _replace_ini_value(result, "GPUConfigPreset", gcp_val)
+
+    return result
+
+
+def _write_hogwarts_legacy_ini(
+    content: str, settings: Dict[str, Optional[str]]
+) -> str:
+    """Patch Hogwarts Legacy GameUserSettings.ini with new settings."""
+    from .settings_parser import (
+        HOGWARTS_SCALABILITY_KEYS,
+        HOGWARTS_UPSCALE_MODES,
+        _parse_hogwarts_legacy,
+    )
+
+    result = _write_unreal_ini(content, settings)
+    kv = _parse_ini_kv(result)
+    nl = "\r\n" if "\r\n" in result else "\n"
+
+    # When UE's SaveConfig previously omitted CDO-default keys (bUseVSync=True or FrameRateLimit=60),
+    # re-insert them under [/Script/Phoenix.PhoenixGameSettings] when written explicitly.
+    val_vsync = settings.get(VSYNC)
+    if val_vsync is not None and "bUseVSync" not in kv:
+        vs_str = "True" if val_vsync == "On" else "False"
+        result = re.sub(
+            r"(\[/Script/Phoenix\.PhoenixGameSettings\]\r?\n)",
+            rf"\1bUseVSync={vs_str}{nl}",
+            result,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+        kv["bUseVSync"] = vs_str
+
+    val_fl = settings.get(FRAME_LIMIT)
+    if val_fl is not None and "FrameRateLimit" not in kv:
+        if val_fl == "Unlimited":
+            fl_str = "0.000000"
+        else:
+            try:
+                fl_str = f"{float(val_fl.replace(' FPS', '')):.6f}"
+            except ValueError:
+                fl_str = None
+        if fl_str is not None:
+            result = re.sub(
+                r"(\[/Script/Phoenix\.PhoenixGameSettings\]\r?\n)",
+                rf"\1FrameRateLimit={fl_str}{nl}",
+                result,
+                count=1,
+                flags=re.IGNORECASE,
+            )
+            kv["FrameRateLimit"] = fl_str
+
+    # Resolution — also update DesiredScreenWidth/Height if present
+    val = settings.get(RESOLUTION)
+    if val and "x" in val:
+        w, h = val.split("x", 1)
+        for k in ("DesiredScreenWidth", "LastUserConfirmedDesiredScreenWidth"):
+            if k in kv:
+                result = _replace_ini_value(result, k, w.strip())
+        for k in ("DesiredScreenHeight", "LastUserConfirmedDesiredScreenHeight"):
+            if k in kv:
+                result = _replace_ini_value(result, k, h.strip())
+
+    # Frame Limit — keep bFrameRateUncapped in sync with FrameRateLimit
+    val = settings.get(FRAME_LIMIT)
+    if val is not None and "bFrameRateUncapped" in kv:
+        result = _replace_ini_value(
+            result, "bFrameRateUncapped", "True" if val == "Unlimited" else "False"
+        )
+
+    # Upscaling & Upscaling Mode — UpscaleMode + bIsUpscaleModeModified
+    val = settings.get(UPSCALING)
+    mode = settings.get(UPSCALING_MODE)
+    if (val is not None or mode is not None) and "UpscaleMode" in kv:
+        parsed_now = _parse_hogwarts_legacy(content)
+        target_method = val if val is not None else (parsed_now.get(UPSCALING) or "Off")
+        target_mode = mode if mode is not None else (parsed_now.get(UPSCALING_MODE) or "Quality")
+        if target_method == "Off":
+            result = _replace_ini_value(result, "UpscaleMode", "None")
+        else:
+            reverse_map = {
+                (m_name, q_name): token
+                for token, (m_name, q_name) in HOGWARTS_UPSCALE_MODES.items()
+                if m_name != "Off"
+            }
+            token = reverse_map.get((target_method, target_mode)) or reverse_map.get((target_method, "Quality"))
+            if token:
+                result = _replace_ini_value(result, "UpscaleMode", token)
+        if "bIsUpscaleModeModified" in kv:
+            result = _replace_ini_value(result, "bIsUpscaleModeModified", "True")
+
+    # Frame Generation — NvidiaFrameGeneration
+    val = settings.get(FRAME_GENERATION)
+    if val is not None and "NvidiaFrameGeneration" in kv:
+        result = _replace_ini_value(
+            result, "NvidiaFrameGeneration", "True" if val == "On" else "False"
+        )
+
+    # Quick Preset — GPUConfigPreset + all 11 HOGWARTS_SCALABILITY_KEYS
+    val = settings.get(QUICK_PRESET)
+    if val is not None and val not in ("N/A", "—"):
+        preset_to_int = {"Low": "0", "Medium": "1", "High": "2", "Ultra": "3"}
+        if val in preset_to_int:
+            lvl = preset_to_int[val]
+            if "GPUConfigPreset" in kv:
+                result = _replace_ini_value(result, "GPUConfigPreset", lvl)
+            for key in HOGWARTS_SCALABILITY_KEYS:
+                if key in kv:
+                    result = _replace_ini_value(result, key, lvl)
+
+    return result
+
+
+def _write_expedition_33_ini(
+    content: str, settings: Dict[str, Optional[str]]
+) -> str:
+    """Patch Clair Obscur: Expedition 33 GameUserSettings.ini with new settings."""
+    result = _write_unreal_ini(content, settings)
+    kv = _parse_ini_kv(result)
+
+    # Upscaling — CurrentSelectedUpscaler & CurrentSelectedUpscalerQualityMode
+    val = settings.get(UPSCALING)
+    mode = settings.get(UPSCALING_MODE)
+    if val is not None and "CurrentSelectedUpscaler" in kv:
+        result = _replace_ini_value(result, "CurrentSelectedUpscaler", val)
+    if mode is not None and "CurrentSelectedUpscalerQualityMode" in kv:
+        result = _replace_ini_value(result, "CurrentSelectedUpscalerQualityMode", mode)
+
+    # Frame Generation — CurrentSelectedFrameGenerationMode
+    val = settings.get(FRAME_GENERATION)
+    if val is not None and "CurrentSelectedFrameGenerationMode" in kv:
+        fg_val = "0" if val == "Off" else "1"
+        result = _replace_ini_value(result, "CurrentSelectedFrameGenerationMode", fg_val)
+
+    # Quick Preset — sg.*Quality keys (excluding sg.ResolutionQuality)
+    val = settings.get(QUICK_PRESET)
+    if val is not None and val not in ("N/A", "—"):
+        quality_to_int = {"Low": "0", "Medium": "1", "High": "2", "Epic": "3", "Cinematic": "4"}
+        if val in quality_to_int:
+            lvl = quality_to_int[val]
+            for key in kv:
+                if key.startswith("sg.") and key.endswith("Quality") and key != "sg.ResolutionQuality":
+                    result = _replace_ini_value(result, key, lvl)
 
     return result
 
@@ -1275,10 +1460,10 @@ def _write_registry_json(
     val = settings.get(RESOLUTION)
     if val and "x" in val:
         w, h = val.split("x", 1)
-        for k in ("FullscreenWidth", "WindowWidth"):
+        for k in ("FullscreenWidth", "WindowWidth", "UserWindowWidth"):
             if k in gfx:
                 gfx[k] = int(w.strip())
-        for k in ("FullscreenHeight", "WindowHeight"):
+        for k in ("FullscreenHeight", "WindowHeight", "UserWindowHeight"):
             if k in gfx:
                 gfx[k] = int(h.strip())
 
@@ -1307,6 +1492,8 @@ def _write_registry_json(
                 gfx["DynamicResolutionTargetFPS"] = int(val.replace(" FPS", ""))
             except ValueError:
                 pass
+    elif val is not None and "ForceHalfRefreshRate" in gfx:
+        gfx["ForceHalfRefreshRate"] = 1 if val == "Half Refresh Rate" else 0
 
     # Dynamic Resolution
     val = settings.get(DYNAMIC_RESOLUTION)
@@ -1316,17 +1503,61 @@ def _write_registry_json(
 
     # Upscaling
     val = settings.get(UPSCALING)
-    if val is not None and "UpscaleMethod" in gfx:
-        method_map = {"Off": 0, "DLSS": 1, "FSR": 2, "CAS": 3, "XeSS": 4}
-        for k, v in method_map.items():
-            if k in val:
-                gfx["UpscaleMethod"] = v
-                break
     mode = settings.get(UPSCALING_MODE)
-    if mode is not None and "UpscaleQuality" in gfx:
-        quality_map = {"Ultra Performance": 0, "Performance": 1, "Balanced": 2, "Quality": 3, "Ultra Quality": 4}
-        if mode in quality_map:
-            gfx["UpscaleQuality"] = quality_map[mode]
+    if "UpscaleMethod" in gfx or "UpscaleQuality" in gfx:
+        if val is not None and "UpscaleMethod" in gfx:
+            method_map = {"Off": 0, "DLSS": 1, "FSR": 2, "CAS": 3, "XeSS": 4}
+            for k, v in method_map.items():
+                if k in val:
+                    gfx["UpscaleMethod"] = v
+                    break
+        if mode is not None and "UpscaleQuality" in gfx:
+            quality_map = {"Ultra Performance": 0, "Performance": 1, "Balanced": 2, "Quality": 3, "Ultra Quality": 4}
+            if mode in quality_map:
+                gfx["UpscaleQuality"] = quality_map[mode]
+    elif any(k in gfx for k in ("XESS", "DLSS", "CAS")):
+        xess_mode_map = {"Performance": 1, "Balanced": 2, "Quality": 3, "Ultra Quality": 4}
+        dlss_mode_map = {"Performance": 1, "Balanced": 2, "Quality": 3, "Ultra Performance": 4}
+        if gfx.get("XESS", 0) != 0:
+            current_method = "XeSS"
+        elif gfx.get("DLSS", 0) != 0:
+            current_method = "DLSS"
+        elif gfx.get("CAS", 0) != 0:
+            current_method = "CAS"
+        else:
+            current_method = "Off"
+        target_method = val if val is not None else current_method
+        if target_method == "Off":
+            for k in ("XESS", "DLSS", "CAS"):
+                if k in gfx:
+                    gfx[k] = 0
+        elif "XeSS" in target_method:
+            if "DLSS" in gfx:
+                gfx["DLSS"] = 0
+            if "CAS" in gfx:
+                gfx["CAS"] = 0
+            if "XESS" in gfx:
+                if mode in xess_mode_map:
+                    gfx["XESS"] = xess_mode_map[mode]
+                elif gfx["XESS"] == 0:
+                    gfx["XESS"] = 3
+        elif "DLSS" in target_method:
+            if "XESS" in gfx:
+                gfx["XESS"] = 0
+            if "CAS" in gfx:
+                gfx["CAS"] = 0
+            if "DLSS" in gfx:
+                if mode in dlss_mode_map:
+                    gfx["DLSS"] = dlss_mode_map[mode]
+                elif gfx["DLSS"] == 0:
+                    gfx["DLSS"] = 3
+        elif "CAS" in target_method:
+            if "XESS" in gfx:
+                gfx["XESS"] = 0
+            if "DLSS" in gfx:
+                gfx["DLSS"] = 0
+            if "CAS" in gfx:
+                gfx["CAS"] = 1
 
     # Frame Generation
     val = settings.get(FRAME_GENERATION)
@@ -1503,7 +1734,7 @@ def write_settings(
                     if not main_is_registry:
                         continue
                     reg_path = cfg.get("registry_path") or ""
-                    if reg_path.replace("/", "\\").casefold() != str(main_file.path).replace("/", "\\").casefold():
+                    if reg_path.replace("/", "\\").rstrip("\\").casefold() != str(main_file.path).replace("/", "\\").rstrip("\\").casefold():
                         continue
                     path = reg_path
                 else:

@@ -93,7 +93,7 @@ def build_preview(
             file_id = config_file_id(config_file)
             default_selection = default_file_selection(config_file)
             if (
-                ("black myth" in game_name.casefold() or "wukong" in game_name.casefold())
+                ("black myth" in game_name.casefold() or "wukong" in game_name.casefold() or "hogwarts legacy" in game_name.casefold())
                 and os.path.basename(str(config_file.get("expanded_path", ""))).casefold()
                 != "gameusersettings.ini"
                 and default_selection["selected"]

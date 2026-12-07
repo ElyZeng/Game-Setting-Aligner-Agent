@@ -1,0 +1,18 @@
+Game: Hogwarts Legacy
+Platform: Steam
+Issue: TBD
+Phase: COMPLETE (2026-12-07). Full Read + Guarded Write (with SavedUserOptions.sav sidecar sync) + Round A (22/22 PASS) + Round B Live Launch/Window-Rect/Persistence verified on .9 (Steam App ID 990080, Steam build 26175237 & 26707981). Promoted to L3 (write_verified) in hogwarts-legacy.json.
+
+Stage 1-3 (Discovery + Profile/Parser/Writer dev) - DONE (2026-12-07)
+- Installed on .9 at D:\SteamLibrary\steamapps\common\Hogwarts Legacy (Steam App ID 990080, Steam build 26175237 -> updated to 26707981, detect_anticheat()=[]).
+- Config path: %LOCALAPPDATA%\Hogwarts Legacy\Saved\Config\WindowsNoEditor\GameUserSettings.ini (fingerprints: 289c70f9600c8668f28fcd12fceab6c522d358762d1814ff641a3511e7092ed1 and e16bc0f171299ea211409fb5df0492c6ab43d0ce7fee614ab47d0928a05db490).
+- Extracted exact EUpscaleMode UENUM table from HogwartsLegacy.exe: None, DLSS_Off, DLSS_Auto, DLSS_UltraPerformance..DLSS_UltraQuality, AMD_FSR_Performance..AMD_FSR_UltraQuality, AMD_FSR2_UltraPerformance..AMD_FSR2_Quality, AMD_FSR3_UltraPerformance..AMD_FSR3_Quality, Intel_XeSS_UltraPerformance..Intel_XeSS_UltraQualityPlus, NIS_Performance..NIS_UltraQuality.
+- Implemented _parse_hogwarts_legacy and _write_hogwarts_legacy_ini (handling UpscaleMode + bIsUpscaleModeModified, NvidiaFrameGeneration, bFrameRateUncapped + FrameRateLimit, UE CDO default omission of bUseVSync=True and FrameRateLimit=60.000000, DesiredScreenWidth/Height, and GPUConfigPreset + all 11 ScalabilityGroups sg.*Quality keys) and config_manager/profiles/hogwarts-legacy.json.
+- Discovered during Round B live launch that Hogwarts Legacy also serializes a plain-text UTF-8 copy of GameUserSettings.ini inside Saved\SaveGames\<uid>\SavedUserOptions.sav (GVAS SettingsData ByteProperty array) and reloads it when the Steam profile initializes. Implemented hogwarts_auxiliary_paths(), patch_hogwarts_saved_user_options_bytes(), and write_side_effect_fn="hogwarts_saved_user_options_sidecar" so guarded writes, rollbacks, and pristine restores keep SavedUserOptions.sav in sync with GameUserSettings.ini.
+
+Stage 6 (Round A + Round B Live Validation on .9) - DONE (2026-12-07)
+- Round A: 22/22 cases across resolution, screen_mode, vsync, frame_limit, dynamic_resolution, upscaling + upscaling_mode (Off, XeSS, FSR 2, FSR 3, DLSS), frame_generation, and quick_preset (Low, Medium, High, Ultra) passed guarded backup_and_write -> read-back -> byte-exact restore + restore_pristine_backup check.
+- Round B (after user-approved Steam WB Games EULA acceptance on .9):
+  - Wrote resolution=1600x900, screen_mode=Windowed, vsync=On, frame_limit=120 FPS (and 60 FPS), upscaling=XeSS, upscaling_mode=Quality, frame_generation=Off, quick_preset=High via guarded write + SavedUserOptions.sav sidecar.
+  - Launched Hogwarts Legacy via steam://rungameid/990080: window rect (152,35)-(1768,974) confirmed real 1600x900 windowed rendering; after exit, all 9 settings persisted in GameUserSettings.ini (9/9 PASS).
+  - Restored GameUserSettings.ini and all SavedUserOptions.sav files byte-for-byte to baseline.

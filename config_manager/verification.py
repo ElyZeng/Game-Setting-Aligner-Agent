@@ -143,7 +143,7 @@ def game_structural_fingerprint(
         return hashlib.sha256(
             (structural_fingerprint(files) + "\n" + "\n".join(sorted(signatures))).encode("utf-8")
         ).hexdigest()
-    if "black myth" in game.casefold() or "wukong" in game.casefold():
+    if "black myth" in game.casefold() or "wukong" in game.casefold() or "hogwarts legacy" in game.casefold():
         files = [
             config_file for config_file in files
             if Path(str(config_file.get("expanded_path", ""))).name.casefold()

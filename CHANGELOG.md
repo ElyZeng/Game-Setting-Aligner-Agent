@@ -1,5 +1,12 @@
 # Changelog
 
+# Unreleased (feature/hogwarts-sottr-expedition33-support)
+
+### Added
+- **Hogwarts Legacy** (`config_manager/profiles/hogwarts-legacy.json`): new declarative profile, dedicated parser (`_parse_hogwarts_legacy`), writer (`_write_hogwarts_legacy_ini`), and sidecar (`hogwarts_saved_user_options_sidecar` for `Saved\SaveGames\<uid>\SavedUserOptions.sav`) supporting `UpscaleMode` (`EUpscaleMode` enum for XeSS, FSR 1/2/3, DLSS, NIS, Off) + `bIsUpscaleModeModified`, `NvidiaFrameGeneration`, `bFrameRateUncapped` + `FrameRateLimit` (including UE CDO default omission handling), `DesiredScreenWidth/Height`, and `quick_preset` across `GPUConfigPreset` + all 11 `ScalabilityGroups` `sg.*Quality` keys. Scoped `game_structural_fingerprint` and diagnostic package selection to `GameUserSettings.ini`. Verified 22/22 Round A cases + Round B live launch/persistence (`L3` / `write_verified`) on `.9` (Steam builds 26175237 & 26707981).
+- **Shadow of the Tomb Raider** (`config_manager/profiles/shadow-of-the-tomb-raider.json`): extended `_parse_registry_json` and `_write_registry_json` to support SOTTR's `XESS` (`1..4` = Performance/Balanced/Quality/Ultra Quality), `DLSS` (`1..4` = Performance/Balanced/Quality/Ultra Performance), `CAS` (`0..1`), `ForceHalfRefreshRate` (`Unlimited` / `Half Refresh Rate`), and `UserWindowWidth/Height`. Added `verified[]` (`L3` / `write_verified` for version `1.0`, fingerprint `db59e22d...`) after passing 17/17 Round A cases + Round B live Win32 Setup dialog verification and persistence check on `.9`.
+- **Clair Obscur: Expedition 33** (`config_manager/profiles/clair-obscur-expedition-33.json`): added dedicated writer (`_write_expedition_33_ini` / `expedition_33_write`) patching `sg.*Quality` keys for `quick_preset`, `CurrentSelectedUpscaler` + `CurrentSelectedUpscalerQualityMode`, and `CurrentSelectedFrameGenerationMode`. Verified 20/20 Round A cases + Round B live launch/exit persistence on `.9` (Steam build 23765773; `L3` for resolution/screen_mode/dynamic_resolution/upscaling/upscaling_mode/frame_generation, `L2` for vsync/frame_limit/quick_preset which the game syncs from `SharedGameUserSettings.sav`).
+
 # Unreleased (feature/game-profiles)
 
 ### Added

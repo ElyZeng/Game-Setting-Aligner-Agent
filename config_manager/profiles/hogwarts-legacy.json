@@ -1,0 +1,128 @@
+{
+  "id": "hogwarts-legacy",
+  "match": {
+    "names": ["Hogwarts Legacy"],
+    "steam_appid": 990080
+  },
+  "engine": "unreal",
+  "files": {
+    "main": { "path": "GameUserSettings.ini", "codec": "unreal_ini" }
+  },
+  "settings": {
+    "resolution": { "file": "main" },
+    "screen_mode": { "file": "main" },
+    "vsync": { "file": "main" },
+    "frame_limit": { "file": "main" },
+    "dynamic_resolution": { "file": "main" },
+    "upscaling": { "file": "main" },
+    "upscaling_mode": { "file": "main" },
+    "frame_generation": { "file": "main" },
+    "quick_preset": { "file": "main" }
+  },
+  "parser_fn": "hogwarts_legacy_parse",
+  "writer_fn": "hogwarts_legacy_write",
+  "write_side_effect_fn": "hogwarts_saved_user_options_sidecar",
+  "write_detail": "Hogwarts Legacy settings written",
+  "parse_mode": "single_file",
+  "_parser_fn_note": "Dedicated parser_fn/writer_fn wrapping _parse_hogwarts_legacy / _write_hogwarts_legacy_ini, plus write_side_effect_fn hogwarts_saved_user_options_sidecar which keeps Saved\\SaveGames\\<uid>\\SavedUserOptions.sav in sync with GameUserSettings.ini so the game does not overwrite GameUserSettings.ini on launch. Handles PhoenixGameSettings keys: UpscaleMode (EUpscaleMode enum extracted from HogwartsLegacy.exe: Intel_XeSS_*, AMD_FSR2_*, AMD_FSR3_*, AMD_FSR_*, DLSS_*, NIS_*, None) + bIsUpscaleModeModified, NvidiaFrameGeneration, bFrameRateUncapped + FrameRateLimit (including UE CDO default omission of bUseVSync=True and FrameRateLimit=60), DesiredScreenWidth/Height, and quick_preset across GPUConfigPreset + 11 ScalabilityGroups sg.*Quality keys.",
+  "constraints": [],
+  "readback_aliases": {},
+  "fingerprint_scope": ["main"],
+  "required_keys": {
+    "main": [
+      "ResolutionSizeX",
+      "ResolutionSizeY",
+      "LastUserConfirmedResolutionSizeX",
+      "LastUserConfirmedResolutionSizeY",
+      "FullscreenMode",
+      "LastConfirmedFullscreenMode",
+      "bUseVSync",
+      "FrameRateLimit",
+      "bFrameRateUncapped",
+      "UpscaleMode",
+      "bIsUpscaleModeModified",
+      "NvidiaFrameGeneration",
+      "GPUConfigPreset",
+      "sg.ViewDistanceQuality",
+      "sg.AntiAliasingQuality",
+      "sg.ShadowQuality",
+      "sg.PostProcessQuality",
+      "sg.TextureQuality",
+      "sg.EffectsQuality",
+      "sg.FoliageQuality",
+      "sg.ShadingQuality",
+      "sg.VolumetricsQuality",
+      "sg.SkyQuality",
+      "sg.PopulationQuality"
+    ]
+  },
+  "version_policy": "exact",
+  "verified": [
+    {
+      "platform": "Steam",
+      "version": "Steam build 26707981",
+      "fingerprint": "289c70f9600c8668f28fcd12fceab6c522d358762d1814ff641a3511e7092ed1",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "dynamic_resolution": "L3",
+        "upscaling": "L3",
+        "upscaling_mode": "L3",
+        "frame_generation": "L3",
+        "quick_preset": "L3"
+      }
+    },
+    {
+      "platform": "Steam",
+      "version": "Steam build 26707981",
+      "fingerprint": "e16bc0f171299ea211409fb5df0492c6ab43d0ce7fee614ab47d0928a05db490",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "dynamic_resolution": "L3",
+        "upscaling": "L3",
+        "upscaling_mode": "L3",
+        "frame_generation": "L3",
+        "quick_preset": "L3"
+      }
+    },
+    {
+      "platform": "Steam",
+      "version": "Steam build 26175237",
+      "fingerprint": "289c70f9600c8668f28fcd12fceab6c522d358762d1814ff641a3511e7092ed1",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "dynamic_resolution": "L3",
+        "upscaling": "L3",
+        "upscaling_mode": "L3",
+        "frame_generation": "L3",
+        "quick_preset": "L3"
+      }
+    }
+  ],
+  "_verified_note": "Live-verified on .9 (2026-12-07, Steam App ID 990080, Steam build 26175237 & 26707981). Passed 22/22 Round A cases + Round B live launch/window-size/persistence verification (with SavedUserOptions.sav sidecar sync) and byte-exact baseline restore across all 9 settings (L3 write_verified).",
+  "anticheat": {
+    "detected": [],
+    "review": "n/a",
+    "basis": "Scanned live install on .9 (D:\\SteamLibrary\\steamapps\\common\\Hogwarts Legacy) on 2026-12-07 via detect_anticheat(): no anti-cheat components present. Single-player RPG.",
+    "scope": [
+      "resolution",
+      "screen_mode",
+      "vsync",
+      "frame_limit",
+      "dynamic_resolution",
+      "upscaling",
+      "upscaling_mode",
+      "frame_generation",
+      "quick_preset"
+    ]
+  },
+  "process_ignore": []
+}

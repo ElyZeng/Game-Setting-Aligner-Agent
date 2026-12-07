@@ -136,15 +136,49 @@ def _gta_enhanced_parse(content: str) -> Dict[str, Optional[str]]:
 
 
 def _expedition_33_parse(content: str) -> Dict[str, Optional[str]]:
-    """Read-only: no writer wrapper exists on purpose. See
-    clair-obscur-expedition-33.json's _parser_fn_note - this title's real
-    writer_fn gap (it used to fall through to the generic "unreal_ini"
-    writer by accident) was fixed in settings_writer._detect_parser_type()
-    as part of this same migration, not papered over here.
-    """
     from .settings_parser import _parse_expedition_33
 
     return _parse_expedition_33(content)
+
+
+def _expedition_33_write(content: str, settings: Dict[str, Optional[str]]) -> str:
+    from .settings_writer import _write_expedition_33_ini
+
+    return _write_expedition_33_ini(content, settings)
+
+
+def _hogwarts_legacy_parse(content: str) -> Dict[str, Optional[str]]:
+    from .settings_parser import _parse_hogwarts_legacy
+
+    return _parse_hogwarts_legacy(content)
+
+
+def _hogwarts_legacy_write(content: str, settings: Dict[str, Optional[str]]) -> str:
+    from .settings_writer import _write_hogwarts_legacy_ini
+
+    return _write_hogwarts_legacy_ini(content, settings)
+
+
+def _hogwarts_saved_user_options_sidecar(config_files: Any, settings: Dict[str, Optional[str]]) -> list:
+    """Patches the embedded GameUserSettings.ini byte array inside each
+    Saved\\SaveGames\\<uid>\\SavedUserOptions.sav file alongside GameUserSettings.ini,
+    so Hogwarts Legacy does not overwrite GameUserSettings.ini with stale
+    per-user saved options on startup.
+    """
+    from pathlib import Path
+    from .safe_io import atomic_write_bytes
+    from .settings_writer import hogwarts_auxiliary_paths, patch_hogwarts_saved_user_options_bytes
+
+    results = []
+    for sav_path_str in hogwarts_auxiliary_paths(config_files):
+        sav_path = Path(sav_path_str)
+        if not sav_path.is_file():
+            continue
+        patched = patch_hogwarts_saved_user_options_bytes(sav_path.read_bytes(), settings)
+        if patched is not None:
+            atomic_write_bytes(sav_path, patched)
+            results.append({"path": sav_path_str, "status": "ok", "detail": "Hogwarts Legacy SavedUserOptions.sav written"})
+    return results
 
 
 def _sf6_parse(content: str) -> Dict[str, Optional[str]]:
@@ -184,6 +218,13 @@ def _registry_parse(config_files: Any) -> Dict[str, Optional[str]]:
     return _empty_result()
 
 
+def _registry_write(content: str, settings: Dict[str, Optional[str]]) -> str:
+    """Shared registry-JSON writer_fn wrapping settings_writer._write_registry_json."""
+    from .settings_writer import _write_registry_json
+
+    return _write_registry_json(content, settings)
+
+
 def _death_stranding_2_registry_parse(config_files: Any) -> Dict[str, Optional[str]]:
     """Death Stranding 2's own multi_file parser_fn - same registry-JSON shape
     and dispatch logic as _registry_parse above, but passes
@@ -221,8 +262,13 @@ def register_all() -> None:
     _registry.register("writer_fn", "cyberpunk_write", _cyberpunk_write)
     _registry.register("parser_fn", "gta_enhanced_parse", _gta_enhanced_parse)
     _registry.register("parser_fn", "expedition_33_parse", _expedition_33_parse)
+    _registry.register("writer_fn", "expedition_33_write", _expedition_33_write)
+    _registry.register("parser_fn", "hogwarts_legacy_parse", _hogwarts_legacy_parse)
+    _registry.register("writer_fn", "hogwarts_legacy_write", _hogwarts_legacy_write)
+    _registry.register("write_side_effect_fn", "hogwarts_saved_user_options_sidecar", _hogwarts_saved_user_options_sidecar)
     _registry.register("parser_fn", "sf6_parse", _sf6_parse)
     _registry.register("parser_fn", "registry_parse", _registry_parse)
+    _registry.register("writer_fn", "registry_write", _registry_write)
     _registry.register("parser_fn", "death_stranding_2_registry_parse", _death_stranding_2_registry_parse)
 
 

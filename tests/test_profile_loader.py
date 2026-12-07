@@ -67,7 +67,14 @@ def test_load_all_real_profiles_succeeds():
     assert not expedition_profile.matches("Clair Obscur")
     assert not expedition_profile.matches("Expedition 33")
     assert expedition_profile.parser_fn == "expedition_33_parse"
-    assert expedition_profile.writer_fn is None
+    assert expedition_profile.writer_fn == "expedition_33_write"
+
+    assert "hogwarts-legacy" in profiles
+    hl_profile = profiles["hogwarts-legacy"]
+    assert hl_profile.matches("Hogwarts Legacy")
+    assert not hl_profile.matches("Hogwarts Legacy Demo")
+    assert hl_profile.parser_fn == "hogwarts_legacy_parse"
+    assert hl_profile.writer_fn == "hogwarts_legacy_write"
 
     assert "street-fighter-6" in profiles
     sf6_profile = profiles["street-fighter-6"]
