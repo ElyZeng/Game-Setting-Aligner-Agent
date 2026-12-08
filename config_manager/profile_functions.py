@@ -81,6 +81,62 @@ def _cs2_write(content: str, settings: Dict[str, Optional[str]]) -> str:
     return _write_cs2_video(content, settings)
 
 
+def _dota2_parse(config_files: Any) -> Dict[str, Optional[str]]:
+    from .settings_parser import _parse_dota2
+
+    return _parse_dota2(config_files)
+
+
+def _dota2_write(content: str, settings: Dict[str, Optional[str]]) -> str:
+    from .settings_writer import _write_dota2_video
+
+    return _write_dota2_video(content, settings)
+
+
+def _source2_convars_sidecar(config_files: Any, settings: Dict[str, Optional[str]]) -> list:
+    """When frame_limit is written on a Source 2 title (CS2 / Dota 2), patch
+    ``fps_max`` in any machine_convars / user_convars files in *config_files*.
+    """
+    from .settings_parser import FRAME_LIMIT
+    from .settings_writer import _replace_valve_kv_value, _safe_write
+
+    val = settings.get(FRAME_LIMIT)
+    if val is None:
+        return []
+    if val == "Unlimited":
+        fps_str = "0.000000"
+    else:
+        try:
+            fps_str = f"{float(val.replace(' FPS', '')):.6f}"
+        except ValueError:
+            return []
+
+    results = []
+    for cfg in config_files:
+        path = str(cfg.get("expanded_path") or "")
+        content = cfg.get("content")
+        if not path or not isinstance(content, str):
+            continue
+        p_low = path.lower()
+        if ("machine_convars" in p_low or "user_convars" in p_low) and '"fps_max"' in content:
+            patched = _replace_valve_kv_value(content, "fps_max", fps_str)
+            _safe_write(path, patched)
+            results.append({"path": path, "status": "ok", "detail": "Source 2 convars fps_max written"})
+    return results
+
+
+def _doom_dark_ages_parse(content: str) -> Dict[str, Optional[str]]:
+    from .settings_parser import _parse_doom_dark_ages
+
+    return _parse_doom_dark_ages(content)
+
+
+def _doom_dark_ages_write(content: str, settings: Dict[str, Optional[str]]) -> str:
+    from .settings_writer import _write_doom_dark_ages
+
+    return _write_doom_dark_ages(content, settings)
+
+
 def _forza_parse(content: str) -> Dict[str, Optional[str]]:
     from .settings_parser import _parse_forza_xml
 
@@ -255,6 +311,11 @@ def register_all() -> None:
     _registry.register("writer_fn", "f1_25_write", _f1_25_write)
     _registry.register("parser_fn", "cs2_parse", _cs2_parse)
     _registry.register("writer_fn", "cs2_write", _cs2_write)
+    _registry.register("parser_fn", "dota2_parse", _dota2_parse)
+    _registry.register("writer_fn", "dota2_write", _dota2_write)
+    _registry.register("write_side_effect_fn", "source2_convars_sidecar", _source2_convars_sidecar)
+    _registry.register("parser_fn", "doom_dark_ages_parse", _doom_dark_ages_parse)
+    _registry.register("writer_fn", "doom_dark_ages_write", _doom_dark_ages_write)
     _registry.register("parser_fn", "forza_parse", _forza_parse)
     _registry.register("writer_fn", "forza_write", _forza_write)
     _registry.register("write_side_effect_fn", "forza_fullscreen_sidecar", _forza_fullscreen_sidecar)

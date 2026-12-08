@@ -1,20 +1,24 @@
 Game: DOOM: The Dark Ages
 Platform: Steam
 Issue: #20
-Phase: Read/Output only
+Phase: COMPLETE (2026-12-08). Dedicated idTech 8 Profile + Parser/Writer + Round A (22/22 PASS) + Round B Live Launch/Window-Rect/Persistence verified on .9 (Steam App ID 3017860, build 26773411, exe version '1, 0, 0, 1', fingerprint 3d1ad677e0cf0772d8de3a498795f7ea13bc0373f6fc4480b097a754e4e3ebed). Promoted to L3 (write_verified).
 
-中文指示
-1. 在 Game GUI Save Setting 前後，記錄 Saved Games/base 內變動的 File。
-2. 在 01-read-evidence 放入 Authoritative Config、Game GUI 與 Game Tuner 對照。
-3. 在 02-diagnostic-output 放入兩種 ZIP，排除無關 base File。
-4. 03-write-evidence 與 04-backup-restore 保持空白。
+Stage 1-5 (Discovery + Profile/Parser/Writer dev) - DONE (2026-12-08)
+- Installed on .9 at D:\SteamLibrary\steamapps\common\DOOMTheDarkAges (Steam App ID 3017860, exe version '1, 0, 0, 1', detect_anticheat()=[]).
+- First launch on .9 created %USERPROFILE%\Saved Games\id Software\DOOMTheDarkAges\base\DOOMTheDarkAgesConfig.local (plain-text idTech 8 cvar file, header '// This file is for local settings only and will not be cloud synchronized\nconfigVersion 19').
+- Added '.local' to _CONFIG_EXTENSIONS in config_manager/config_exporter.py and scoped game_structural_fingerprint() and diagnostic_package.py to DOOMTheDarkAgesConfig.local.
+- Extracted exact idTech 8 CVar definitions from DOOMTheDarkAges.exe:
+  - r_windowWidth / r_windowHeight / r_initialModeWidth / r_initialModeHeight (resolution)
+  - r_fullscreen (0=Windowed, 1=Fullscreen, 2=Borderless Windowed)
+  - r_swapInterval (0=Off, 1=On, 2=Triple Buffered, -1=Adaptive)
+  - com_adaptiveTickMaxHz (frame_limit; 1000=Unlimited)
+  - rs_enable (dynamic_resolution; 0=Off, 1=On)
+  - r_xessEnabled + r_xessQuality (1=Auto, 2=Native AA, 3=Ultra Quality Plus, 4=Ultra Quality, 5=Quality, 6=Balanced, 7=Performance, 8=Ultra Performance)
+  - r_streamlineDLSS + r_dlssQuality (1=Auto, 2=Quality, 3=Balanced, 4=Performance, 5=Ultra Performance, 6=DLAA)
+  - r_amdfsrQuality (0=Native AA, 1=Quality, 2=Balanced, 3=Performance, 4=Ultra Performance)
+  - r_amdffxFGMode (0/1 FSR Frame Gen) and r_streamlineDLSSGMode (0/1 DLSS Frame Gen).
+- Implemented _parse_doom_dark_ages, _write_doom_dark_ages, and config_manager/profiles/doom-the-dark-ages.json (with process_ignore=['idTechLauncher.exe']).
 
-English Instructions
-1. Identify changed files under Saved Games/base after an in-game save.
-2. Collect authoritative config and read comparisons.
-3. Provide both diagnostics while excluding unrelated base files.
-4. Wait for a format-specific writer before Write.
-
-停止條件 / Stop Conditions
-- Authoritative Config 未確認前禁止 Write。
-- Do not select unrelated base files.
+Stage 6 (Round A + Round B Live Validation on .9) - DONE (2026-12-08)
+- Round A: 22/22 cases across all 8 settings passed guarded backup_and_write -> read-back -> byte-exact restore + restore_pristine_backup check.
+- Round B: wrote resolution=1600x900, screen_mode=Windowed, vsync=On, frame_limit=120 FPS, dynamic_resolution=Off, upscaling=XeSS, upscaling_mode=Quality, frame_generation=Off to DOOMTheDarkAgesConfig.local -> launched via steam://rungameid/3017860 + idTechLauncher Play button -> confirmed DOOMTheDarkAges.exe window rect (0,0)-(1616,939) (1600x900 client area + window border) and 100% persistence of all cvars in DOOMTheDarkAgesConfig.local after exit. Restored baseline byte-for-byte.

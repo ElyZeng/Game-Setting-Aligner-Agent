@@ -29,7 +29,7 @@ _BINARY_THRESHOLD = 0.10
 # Extensions treated as config/settings files when scanning directories
 _CONFIG_EXTENSIONS = frozenset(
     {".ini", ".cfg", ".config", ".json", ".xml", ".txt",
-     ".dat", ".vcfg", ".toml", ".yaml", ".yml"}
+     ".dat", ".vcfg", ".toml", ".yaml", ".yml", ".local"}
 )
 
 # Default maximum directory scan depth

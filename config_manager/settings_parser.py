@@ -475,6 +475,29 @@ def setting_options_for_game(
             return ["—", "Off", "On (mode 1)"]
         if key == QUICK_PRESET:
             return ["—", "Low", "Medium", "High", "Epic", "Cinematic"]
+    if "doom: the dark ages" in name:
+        if key == SCREEN_MODE:
+            return ["—", "Windowed", "Borderless Windowed", "Fullscreen"]
+        if key == VSYNC:
+            return ["—", "Off", "On", "Triple Buffered", "Adaptive"]
+        if key == FRAME_LIMIT:
+            return ["—", "30 FPS", "60 FPS", "120 FPS", "144 FPS", "165 FPS", "240 FPS", "Unlimited"]
+        if key == UPSCALING:
+            return ["—", "TAA", "XeSS", "FSR", "DLSS"]
+        if key == UPSCALING_MODE:
+            doom_modes = {
+                "XeSS": ["Auto", "Native AA", "Ultra Quality Plus", "Ultra Quality", "Quality", "Balanced", "Performance", "Ultra Performance"],
+                "FSR": ["Native AA", "Quality", "Balanced", "Performance", "Ultra Performance"],
+                "DLSS": ["Auto", "DLAA", "Quality", "Balanced", "Performance", "Ultra Performance"],
+            }
+            return ["—", *doom_modes.get(upscaling_method or "", [])]
+        if key == FRAME_GENERATION:
+            return ["—", "Off", "FSR Frame Gen", "DLSS Frame Gen"]
+        if key == QUICK_PRESET:
+            return ["—"]
+    if name in {"dota 2", "dota2"}:
+        if key in {DYNAMIC_RESOLUTION, UPSCALING, UPSCALING_MODE, FRAME_GENERATION, QUICK_PRESET}:
+            return ["—"]
     if "death stranding 2" in name:
         if key == SCREEN_MODE:
             # DS2-specific: _parse_registry_json's is_ds2 override emits
@@ -553,6 +576,10 @@ def is_setting_writable_for_game(game_name: str, key: str) -> bool:
     if "cyberpunk" in name and key in {DYNAMIC_RESOLUTION, FRAME_GENERATION}:
         return False
     if "shadow of the tomb raider" in name and key in {DYNAMIC_RESOLUTION, FRAME_GENERATION, QUICK_PRESET}:
+        return False
+    if "doom: the dark ages" in name and key == QUICK_PRESET:
+        return False
+    if name in {"dota 2", "dota2"} and key in {DYNAMIC_RESOLUTION, UPSCALING, UPSCALING_MODE, FRAME_GENERATION, QUICK_PRESET}:
         return False
     return True
 
@@ -1573,6 +1600,8 @@ def _parse_cs2(all_configs: List[Dict[str, Any]]) -> Dict[str, Optional[str]]:
 
     # VSync
     vs = video_kv.get("setting.mat_vsync")
+    if vs is None:
+        vs = video_kv.get("setting.mat_vsync_mode")
     if vs is not None:
         r[VSYNC] = "On" if vs != "0" else "Off"
 
@@ -1597,6 +1626,170 @@ def _parse_cs2(all_configs: List[Dict[str, Any]]) -> Dict[str, Optional[str]]:
     r[FRAME_GENERATION] = "N/A"
     r[QUICK_PRESET] = "N/A"
 
+    return r
+
+
+def _parse_dota2(all_configs: List[Dict[str, Any]]) -> Dict[str, Optional[str]]:
+    """Parse Dota 2 settings from video.txt and machine/user convars."""
+    r = _empty_result()
+
+    video_kv: Dict[str, str] = {}
+    convar_kv: Dict[str, str] = {}
+
+    for cfg in all_configs:
+        content = cfg.get("content") or ""
+        path = str(cfg.get("expanded_path", ""))
+        bname = os.path.basename(path).lower()
+        if bname == "video.txt":
+            video_kv = {}
+            for line in content.splitlines():
+                line = line.strip()
+                m = re.match(r'"([^"]+)"\s+"([^"]*)"', line)
+                if m:
+                    video_kv[m.group(1)] = m.group(2)
+        elif "machine_convars" in bname or "user_convars" in bname:
+            for line in content.splitlines():
+                line = line.strip()
+                m = re.match(r'"([^"]+)"\s+"([^"]*)"', line)
+                if m:
+                    convar_kv[m.group(1)] = m.group(2)
+
+    w = video_kv.get("setting.defaultres")
+    h = video_kv.get("setting.defaultresheight")
+    if w and h:
+        r[RESOLUTION] = f"{w}x{h}"
+
+    if video_kv:
+        fs = video_kv.get("setting.fullscreen", "0")
+        nwb = video_kv.get("setting.nowindowborder", "0")
+        if fs == "1":
+            r[SCREEN_MODE] = "Fullscreen"
+        elif nwb == "1":
+            r[SCREEN_MODE] = "Borderless Windowed"
+        else:
+            r[SCREEN_MODE] = "Windowed"
+
+    vs = video_kv.get("setting.mat_vsync")
+    if vs is None:
+        vs = video_kv.get("setting.mat_vsync_mode")
+    if vs is not None:
+        r[VSYNC] = "On" if vs != "0" else "Off"
+
+    fps = convar_kv.get("fps_max")
+    if fps:
+        try:
+            val = float(fps)
+            r[FRAME_LIMIT] = "Unlimited" if val <= 0 else f"{val:.0f} FPS"
+        except ValueError:
+            r[FRAME_LIMIT] = fps
+
+    r[DYNAMIC_RESOLUTION] = "N/A"
+    r[UPSCALING] = "N/A"
+    r[UPSCALING_MODE] = "N/A"
+    r[FRAME_GENERATION] = "N/A"
+    r[QUICK_PRESET] = "N/A"
+    return r
+
+
+DOOM_XESS_MODES: Dict[str, str] = {
+    "1": "Auto",
+    "2": "Native AA",
+    "3": "Ultra Quality Plus",
+    "4": "Ultra Quality",
+    "5": "Quality",
+    "6": "Balanced",
+    "7": "Performance",
+    "8": "Ultra Performance",
+}
+
+DOOM_FSR_MODES: Dict[str, str] = {
+    "0": "Native AA",
+    "1": "Quality",
+    "2": "Balanced",
+    "3": "Performance",
+    "4": "Ultra Performance",
+}
+
+DOOM_DLSS_MODES: Dict[str, str] = {
+    "1": "Auto",
+    "2": "Quality",
+    "3": "Balanced",
+    "4": "Performance",
+    "5": "Ultra Performance",
+    "6": "DLAA",
+}
+
+
+def _parse_idtech_local(content: str) -> Dict[str, str]:
+    kv: Dict[str, str] = {}
+    for line in content.splitlines():
+        s = line.strip()
+        if not s or s.startswith("//"):
+            continue
+        m = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)\s+(?:"([^"]*)"|(\S+))', s)
+        if m:
+            kv[m.group(1)] = m.group(2) if m.group(2) is not None else (m.group(3) or "")
+    return kv
+
+
+def _parse_doom_dark_ages(content: str) -> Dict[str, Optional[str]]:
+    """Parse DOOM: The Dark Ages idTech 8 DOOMTheDarkAgesConfig.local."""
+    r = _empty_result()
+    kv = _parse_idtech_local(content)
+    has_cfg = "configVersion" in kv or "r_mode" in kv or "r_windowWidth" in kv
+    if not has_cfg:
+        return r
+
+    w = kv.get("r_windowWidth") or kv.get("r_initialModeWidth")
+    h = kv.get("r_windowHeight") or kv.get("r_initialModeHeight")
+    if w and h:
+        r[RESOLUTION] = f"{w}x{h}"
+    else:
+        r[RESOLUTION] = "1920x1080"
+
+    fs = kv.get("r_fullscreen", "2")
+    fs_map = {"0": "Windowed", "1": "Fullscreen", "2": "Borderless Windowed"}
+    r[SCREEN_MODE] = fs_map.get(fs, "Borderless Windowed")
+
+    si = kv.get("r_swapInterval", "0")
+    si_map = {"0": "Off", "1": "On", "2": "Triple Buffered", "-1": "Adaptive"}
+    r[VSYNC] = si_map.get(si, "Off")
+
+    max_hz = kv.get("com_adaptiveTickMaxHz")
+    if max_hz is not None:
+        try:
+            val = float(max_hz)
+            r[FRAME_LIMIT] = "Unlimited" if (val <= 0 or val >= 1000) else f"{val:.0f} FPS"
+        except ValueError:
+            r[FRAME_LIMIT] = max_hz
+    else:
+        r[FRAME_LIMIT] = "Unlimited"
+
+    rs = kv.get("rs_enable", "0")
+    r[DYNAMIC_RESOLUTION] = "On" if rs == "1" else "Off"
+
+    upscaler = kv.get("r_upscaler")
+    if kv.get("r_xessEnabled") == "1" or upscaler == "XeSS":
+        r[UPSCALING] = "XeSS"
+        r[UPSCALING_MODE] = DOOM_XESS_MODES.get(kv.get("r_xessQuality", "5"), "Quality")
+    elif kv.get("r_streamlineDLSS") == "1" or upscaler == "DLSS":
+        r[UPSCALING] = "DLSS"
+        r[UPSCALING_MODE] = DOOM_DLSS_MODES.get(kv.get("r_dlssQuality", "2"), "Quality")
+    elif upscaler == "FSR" or ("r_amdfsrQuality" in kv and upscaler not in {"TAA", "Off"}):
+        r[UPSCALING] = "FSR"
+        r[UPSCALING_MODE] = DOOM_FSR_MODES.get(kv.get("r_amdfsrQuality", "1"), "Quality")
+    else:
+        r[UPSCALING] = "TAA"
+        r[UPSCALING_MODE] = "N/A"
+
+    if kv.get("r_amdffxFGMode") == "1":
+        r[FRAME_GENERATION] = "FSR Frame Gen"
+    elif kv.get("r_streamlineDLSSGMode", "0") not in {"0", ""}:
+        r[FRAME_GENERATION] = "DLSS Frame Gen"
+    else:
+        r[FRAME_GENERATION] = "Off"
+
+    r[QUICK_PRESET] = "N/A"
     return r
 
 
@@ -1680,6 +1873,12 @@ def extract_key_settings(
 
     if "counter-strike" in name_lower or "cs2" in name_lower:
         return _parse_cs2(readable)
+
+    if name_lower in {"dota 2", "dota2"}:
+        return _parse_dota2(readable)
+
+    if "doom: the dark ages" in name_lower:
+        return _parse_doom_dark_ages(_content_for("DOOMTheDarkAgesConfig.local"))
 
     if "grand theft auto v enhanced" in name_lower:
         return _parse_gta_enhanced_xml(_content_for("settings.xml"))

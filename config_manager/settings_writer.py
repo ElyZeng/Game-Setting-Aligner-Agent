@@ -1601,9 +1601,9 @@ def _write_cs2_video(
     # VSync
     val = settings.get(VSYNC)
     if val is not None:
-        result = _replace_valve_kv_value(
-            result, "setting.mat_vsync_mode", "1" if val == "On" else "0"
-        )
+        vs_val = "1" if val == "On" else "0"
+        result = _replace_valve_kv_value(result, "setting.mat_vsync", vs_val)
+        result = _replace_valve_kv_value(result, "setting.mat_vsync_mode", vs_val)
 
     # Upscaling
     method = settings.get(UPSCALING)
@@ -1617,6 +1617,114 @@ def _write_cs2_video(
             "setting.videocfg_fsr_detail",
             mode_map.get(mode or "", "1"),
         )
+
+    return result
+
+
+def _write_dota2_video(
+    content: str, settings: Dict[str, Optional[str]]
+) -> str:
+    """Patch Dota 2 video.txt with new settings."""
+    return _write_cs2_video(content, settings)
+
+
+def _set_idtech_cvar(content: str, key: str, value: str) -> str:
+    nl = "\r\n" if "\r\n" in content else "\n"
+    pattern = re.compile(rf'(?m)^(\s*{re.escape(key)}\s+)(?:"[^"]*"|\S+)')
+    if pattern.search(content):
+        return pattern.sub(lambda m: f'{m.group(1)}"{value}"', content)
+    suffix = "" if content.endswith(("\n", "\r")) else nl
+    return f'{content}{suffix}{key} "{value}"{nl}'
+
+
+def _write_doom_dark_ages(
+    content: str, settings: Dict[str, Optional[str]]
+) -> str:
+    """Patch DOOM: The Dark Ages DOOMTheDarkAgesConfig.local with new settings."""
+    from .settings_parser import (
+        DOOM_DLSS_MODES,
+        DOOM_FSR_MODES,
+        DOOM_XESS_MODES,
+        _parse_doom_dark_ages,
+    )
+
+    result = content
+
+    val = settings.get(RESOLUTION)
+    if val and "x" in val:
+        w, h = val.split("x", 1)
+        result = _set_idtech_cvar(result, "r_windowWidth", w.strip())
+        result = _set_idtech_cvar(result, "r_windowHeight", h.strip())
+        result = _set_idtech_cvar(result, "r_initialModeWidth", w.strip())
+        result = _set_idtech_cvar(result, "r_initialModeHeight", h.strip())
+
+    val = settings.get(SCREEN_MODE)
+    if val is not None:
+        fs_map = {"Windowed": "0", "Fullscreen": "1", "Borderless Windowed": "2"}
+        if val in fs_map:
+            result = _set_idtech_cvar(result, "r_fullscreen", fs_map[val])
+
+    val = settings.get(VSYNC)
+    if val is not None:
+        si_map = {"Off": "0", "On": "1", "Triple Buffered": "2", "Adaptive": "-1"}
+        if val in si_map:
+            result = _set_idtech_cvar(result, "r_swapInterval", si_map[val])
+
+    val = settings.get(FRAME_LIMIT)
+    if val is not None:
+        if val == "Unlimited":
+            result = _set_idtech_cvar(result, "com_adaptiveTickMaxHz", "1000")
+        else:
+            try:
+                hz = int(float(val.replace(" FPS", "")))
+                result = _set_idtech_cvar(result, "com_adaptiveTickMaxHz", str(hz))
+            except ValueError:
+                pass
+
+    val = settings.get(DYNAMIC_RESOLUTION)
+    if val is not None:
+        result = _set_idtech_cvar(result, "rs_enable", "1" if val == "On" else "0")
+
+    val = settings.get(UPSCALING)
+    mode = settings.get(UPSCALING_MODE)
+    if val is not None or mode is not None:
+        parsed_now = _parse_doom_dark_ages(content)
+        target_method = val if val is not None else (parsed_now.get(UPSCALING) or "TAA")
+        target_mode = mode if mode is not None else (parsed_now.get(UPSCALING_MODE) or "Quality")
+        if target_method == "XeSS":
+            rev_xess = {v: k for k, v in DOOM_XESS_MODES.items()}
+            result = _set_idtech_cvar(result, "r_xessEnabled", "1")
+            result = _set_idtech_cvar(result, "r_streamlineDLSS", "0")
+            result = _set_idtech_cvar(result, "r_upscaler", "XeSS")
+            result = _set_idtech_cvar(result, "r_xessQuality", rev_xess.get(target_mode, "5"))
+        elif target_method == "DLSS":
+            rev_dlss = {v: k for k, v in DOOM_DLSS_MODES.items()}
+            result = _set_idtech_cvar(result, "r_xessEnabled", "0")
+            result = _set_idtech_cvar(result, "r_streamlineDLSS", "1")
+            result = _set_idtech_cvar(result, "r_upscaler", "DLSS")
+            result = _set_idtech_cvar(result, "r_dlssQuality", rev_dlss.get(target_mode, "2"))
+        elif target_method == "FSR":
+            rev_fsr = {v: k for k, v in DOOM_FSR_MODES.items()}
+            result = _set_idtech_cvar(result, "r_xessEnabled", "0")
+            result = _set_idtech_cvar(result, "r_streamlineDLSS", "0")
+            result = _set_idtech_cvar(result, "r_upscaler", "FSR")
+            result = _set_idtech_cvar(result, "r_amdfsrQuality", rev_fsr.get(target_mode, "1"))
+        else:
+            result = _set_idtech_cvar(result, "r_xessEnabled", "0")
+            result = _set_idtech_cvar(result, "r_streamlineDLSS", "0")
+            result = _set_idtech_cvar(result, "r_upscaler", "TAA")
+
+    val = settings.get(FRAME_GENERATION)
+    if val is not None:
+        if val == "FSR Frame Gen":
+            result = _set_idtech_cvar(result, "r_amdffxFGMode", "1")
+            result = _set_idtech_cvar(result, "r_streamlineDLSSGMode", "0")
+        elif val == "DLSS Frame Gen":
+            result = _set_idtech_cvar(result, "r_amdffxFGMode", "0")
+            result = _set_idtech_cvar(result, "r_streamlineDLSSGMode", "1")
+        else:
+            result = _set_idtech_cvar(result, "r_amdffxFGMode", "0")
+            result = _set_idtech_cvar(result, "r_streamlineDLSSGMode", "0")
 
     return result
 

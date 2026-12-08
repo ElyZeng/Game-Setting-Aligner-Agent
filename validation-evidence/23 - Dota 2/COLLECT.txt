@@ -1,0 +1,13 @@
+Game: Dota 2
+Platform: Steam
+Issue: TBD
+Phase: COMPLETE (2026-12-08). Source 2 Multi-File Profile + Parser/Writer + Convars Sidecar + Round A (11/11 PASS) + Round B Live Launch/Window-Rect/Persistence verified on .9 (Steam App ID 570, Steam build 27219811, fingerprint 4ca367ccde6036b6a6d4f5693dd40ed800077dda9a416868be15956376a1bc21). Promoted to L3 (write_verified).
+
+Stage 1-5 (Discovery + Profile/Parser/Writer dev) - DONE (2026-12-08)
+- Installed on .9 at D:\SteamLibrary\steamapps\common\dota 2 beta (Steam App ID 570, Steam build 27219811).
+- Updated cache/wiki_cache.json Dota 2 paths to include Source 2's {{P|steam}}\userdata\{{P|uid}}\570\local\cfg\ (video.txt + machine_convars.vcfg) and {{P|steam}}\userdata\{{P|uid}}\570\remote\.
+- Implemented _parse_dota2, _write_dota2_video, source2_convars_sidecar (patching fps_max in machine_convars.vcfg / user_convars.vcfg when frame_limit is written), and config_manager/profiles/dota-2.json (matching 'Dota 2' and 'DOTA2').
+
+Stage 6 (Round A + Round B Live Validation on .9) - DONE (2026-12-08)
+- Round A: 11/11 cases across resolution, screen_mode, vsync, and frame_limit passed guarded backup_and_write -> read-back -> byte-exact restore + restore_pristine_backup check.
+- Round B: wrote resolution=1600x900, screen_mode=Windowed, vsync=On, frame_limit=60 FPS via guarded backup_and_write -> launched dota2.exe -novid -> confirmed window rect (152,59)-(1768,998) (1600x900 client area) and 100% persistence of all 4 settings in video.txt and machine_convars.vcfg after exit. Restored baseline byte-for-byte.

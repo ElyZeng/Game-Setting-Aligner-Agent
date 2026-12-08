@@ -344,7 +344,9 @@
   "Dota 2": {
     "page_title": "Dota 2",
     "raw_paths": [
-      "{{p|game}}/dota/cfg/"
+      "{{P|steam}}\\userdata\\{{P|uid}}\\570\\local\\cfg\\",
+      "{{P|steam}}\\userdata\\{{P|uid}}\\570\\remote\\",
+      "{{p|game}}/game/dota/cfg/"
     ],
     "expanded_paths": [],
     "source": "mediawiki"

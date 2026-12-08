@@ -100,6 +100,21 @@ def test_load_all_real_profiles_succeeds():
     assert sottr_profile.writer_fn is None
     assert sottr_profile.parse_mode == "multi_file"
 
+    assert "doom-the-dark-ages" in profiles
+    doom_profile = profiles["doom-the-dark-ages"]
+    assert doom_profile.matches("DOOM: The Dark Ages")
+    assert doom_profile.matches("Doom: The Dark Ages")
+    assert doom_profile.parser_fn == "doom_dark_ages_parse"
+    assert doom_profile.writer_fn == "doom_dark_ages_write"
+
+    assert "dota-2" in profiles
+    dota_profile = profiles["dota-2"]
+    assert dota_profile.matches("Dota 2")
+    assert dota_profile.matches("DOTA2")
+    assert dota_profile.parser_fn == "dota2_parse"
+    assert dota_profile.writer_fn == "dota2_write"
+    assert dota_profile.parse_mode == "multi_file"
+
 
 def _write_profile(tmp_path, data):
     path = tmp_path / "broken.json"

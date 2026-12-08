@@ -1,0 +1,68 @@
+{
+  "id": "dota-2",
+  "match": {
+    "names": ["Dota 2", "DOTA2"],
+    "steam_appid": 570
+  },
+  "engine": "source2",
+  "files": {
+    "main": { "path": "video.txt", "codec": "valve_kv" }
+  },
+  "settings": {
+    "resolution": { "file": "main" },
+    "screen_mode": { "file": "main" },
+    "vsync": { "file": "main" },
+    "frame_limit": { "file": "main" }
+  },
+  "parser_fn": "dota2_parse",
+  "writer_fn": "dota2_write",
+  "write_side_effect_fn": "source2_convars_sidecar",
+  "write_detail": "Dota 2 video settings written",
+  "parse_mode": "multi_file",
+  "_parser_fn_note": "Source 2 multi-file profile: reads resolution/screen_mode/vsync from video.txt and frame_limit (fps_max) from machine_convars.vcfg / user_convars.vcfg. Writes video.txt via dota2_write and patches fps_max in convars via source2_convars_sidecar.",
+  "constraints": [],
+  "readback_aliases": {},
+  "fingerprint_scope": ["main"],
+  "required_keys": {
+    "main": [
+      "setting.defaultres",
+      "setting.defaultresheight",
+      "setting.fullscreen",
+      "setting.nowindowborder",
+      "setting.mat_vsync"
+    ]
+  },
+  "version_policy": "exact",
+  "verified": [
+    {
+      "platform": "Steam",
+      "version": "Steam build 27219811",
+      "fingerprint": "4ca367ccde6036b6a6d4f5693dd40ed800077dda9a416868be15956376a1bc21",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3"
+      }
+    },
+    {
+      "platform": "Steam",
+      "version": "Steam build 26936712",
+      "fingerprint": "4ca367ccde6036b6a6d4f5693dd40ed800077dda9a416868be15956376a1bc21",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3"
+      }
+    }
+  ],
+  "_verified_note": "Live-verified on .9 (2026-12-08, Steam App ID 570, Steam build 27219811, fingerprint 4ca367ccde6036b6a6d4f5693dd40ed800077dda9a416868be15956376a1bc21).",
+  "anticheat": {
+    "detected": [],
+    "review": "approved",
+    "basis": "User-approved 2026-12-08: Dota 2 uses Valve Anti-Cheat (VAC); GSAA only modifies standard plain-text video.txt display settings and fps_max in convars (UI-equivalent values).",
+    "scope": ["resolution", "screen_mode", "vsync", "frame_limit"]
+  },
+  "process_ignore": []
+}

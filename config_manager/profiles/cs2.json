@@ -15,9 +15,10 @@
   },
   "parser_fn": "cs2_parse",
   "writer_fn": "cs2_write",
+  "write_side_effect_fn": "source2_convars_sidecar",
   "write_detail": "CS2 video settings written",
   "parse_mode": "multi_file",
-  "_parser_fn_note": "CS2 is the first profile that needs more than one config file to read: resolution/screen_mode/vsync/upscaling live in cs2_video.txt, but frame_limit (fps_max) only lives in a separate machine/user convars file. The legacy _parse_cs2(all_configs) already takes the whole config-file list for this reason, so this profile sets parse_mode='multi_file' (new P1 plumbing - see Profile.parse_multi in profiles/loader.py) instead of the single-file 'main' content path the other profiles use. Writing only ever touches cs2_video.txt, so writer_fn still uses the normal single-file path - no change needed there. parser_fn/writer_fn wrap settings_parser._parse_cs2 / settings_writer._write_cs2_video verbatim (config_manager/profile_functions.py), so this migration is zero-behavior-change, INCLUDING a pre-existing quirk: the parser reads vsync from 'setting.mat_vsync' but the writer patches 'setting.mat_vsync_mode' (a real key-name mismatch in the legacy code, left as-is rather than silently fixed during migration).",
+  "_parser_fn_note": "CS2 reads resolution/screen_mode/vsync/upscaling from cs2_video.txt and frame_limit (fps_max) from cs2_machine_convars.vcfg / cs2_user_convars.vcfg (parse_mode='multi_file'). cs2_write patches cs2_video.txt (including both setting.mat_vsync and setting.mat_vsync_mode) and source2_convars_sidecar patches fps_max in convars when frame_limit is written.",
   "constraints": [],
   "readback_aliases": {},
   "fingerprint_scope": ["main"],
@@ -32,13 +33,34 @@
     ]
   },
   "version_policy": "exact",
-  "verified": [],
-  "_verified_note": "No local runner/rules verified-games rule file or .9 run evidence exists in this checkout for Counter-Strike 2 (same caveat as the other migrated profiles) - left empty rather than fabricated.",
+  "verified": [
+    {
+      "platform": "Steam",
+      "version": "Steam build 26879581",
+      "fingerprint": "25ed1d047cfe5acdd5120146922a0d23b58e4ef6e92bd56188262520dba71049",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "upscaling": "L3",
+        "upscaling_mode": "L3"
+      }
+    }
+  ],
+  "_verified_note": "Live-verified on .9 (2026-12-08, Steam App ID 730, Steam build 26879581, fingerprint 25ed1d047cfe5acdd5120146922a0d23b58e4ef6e92bd56188262520dba71049).",
   "anticheat": {
     "detected": [],
-    "review": "n/a",
-    "basis": "Counter-Strike 2 ships Valve Anti-Cheat (VAC), but VAC is NOT in config_manager/anticheat.py's vendor/detection tables (only EasyAntiCheat, BattlEye, EA Javelin, nProtect GameGuard, XIGNCODE3, Anti-Cheat Expert, PunkBuster, mhyprot are known there) - detect_anticheat() will currently return nothing for this title even though real anti-cheat is present. Add a VAC entry to anticheat.py and re-scan a real install before treating writes as broadly safe.",
-    "scope": []
+    "review": "approved",
+    "basis": "User-approved 2026-12-08: Counter-Strike 2 uses Valve Anti-Cheat (VAC); GSAA only modifies standard plain-text cs2_video.txt display settings and fps_max in convars (UI-equivalent values).",
+    "scope": [
+      "resolution",
+      "screen_mode",
+      "vsync",
+      "frame_limit",
+      "upscaling",
+      "upscaling_mode"
+    ]
   },
   "process_ignore": []
 }

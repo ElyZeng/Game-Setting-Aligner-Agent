@@ -1,19 +1,11 @@
 Game: F1 25
 Platform: Steam
 Issue: #11
-Phase: Read/Output only; dedicated Writer required
+Phase: Round A COMPLETE (19/19 PASS) on .9 for latest build v1,0,145,2472 (2026-12-08). Marked L2 (write_candidate) in f1-25.json; Round B in-game launch on .9 blocked by EA Javelin Anticheat online service update check.
 
-中文指示
-1. 在 01-read-evidence 放入所有 Graphics Setting 的 Game GUI 與 Game Tuner 對照。
-2. 在 02-diagnostic-output 放入 Metadata-only 與 Selected-content ZIP。
-3. 確認 Selected-content 包含必要的 hardware_settings_config.xml 證據。
-4. 03-write-evidence 與 04-backup-restore 保持空白。
-
-English Instructions
-1. Collect all read comparisons and both diagnostic ZIPs.
-2. Preserve anonymized hardware_settings_config.xml evidence.
-3. Do not test Write until a dedicated F1 25 writer and exact write_candidate rule exist.
-
-停止條件 / Stop Conditions
-- 通用 Forza XML Writer 不得用於 F1 25。
-- Generic XML compatibility is not proof of safe Write support.
+Stage 4-6 Validation on .9 (2026-12-08)
+- Installed on .9 at D:\SteamLibrary\steamapps\common\F1 25 (Steam App ID 3059520, build 26566308, exe version '1,0,145,2472', detect_anticheat()=['EA Javelin']).
+- Config path: %USERPROFILE%\OneDrive\文件\My Games\F1 25\hardwaresettings\hardware_settings_config.xml (2-file folder fingerprint 30ecff703320a613209099ee3014ad6dc70f6b51c83cf2a2fb86de822b7c45c7, identical to v1,0,141,2878; single-file fingerprint e85374275148a8bb3b658061ae82fad6401f9e91437fe3ae80d8bd9c547f40f4).
+- Updated config_manager/profiles/f1-25.json with v1,0,145,2472 verified[] entries and anticheat review ('detected': ['EA Javelin'], 'review': 'approved' for hardware_settings_config.xml UI-equivalent writes).
+- Round A: 19/19 cases across resolution, screen_mode, vsync, frame_limit (including Unlimited), upscaling + upscaling_mode (XeSS, FSR, DLSS), and quick_preset (Low, Medium, High, Ultra High) passed guarded backup_and_write -> read-back -> byte-exact restore + restore_pristine_backup check on .9.
+- Round B: launching via Steam URI popped EA Javelin Anticheat 'Security Violation: The latest version of EA Javelin Anticheat is required to play' dialog on .9; hardware_settings_config.xml remained intact and was restored byte-for-byte to baseline.

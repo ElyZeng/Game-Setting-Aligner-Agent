@@ -1,0 +1,14 @@
+Game: Counter-Strike 2
+Platform: Steam
+Issue: TBD
+Phase: COMPLETE (2026-12-08). Fixed VSync Key Mismatch + Added Convars Sidecar + Round A (15/15 PASS) + Round B Live Launch/Window-Rect/Persistence verified on .9 (Steam App ID 730, Steam build 26879581, fingerprint 25ed1d047cfe5acdd5120146922a0d23b58e4ef6e92bd56188262520dba71049). Promoted to L3 (write_verified).
+
+Stage 1-5 (Fix + Profile Update) - DONE (2026-12-08)
+- Installed on .9 at D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive (Steam App ID 730, Steam build 26879581).
+- Fixed legacy key mismatch in _write_cs2_video: real cs2_video.txt uses 'setting.mat_vsync', whereas _write_cs2_video previously only patched 'setting.mat_vsync_mode'. Now patches both keys and _parse_cs2 accepts both.
+- Wired write_side_effect_fn='source2_convars_sidecar' into config_manager/profiles/cs2.json so writing frame_limit patches 'fps_max' in cs2_machine_convars.vcfg / cs2_user_convars.vcfg.
+- Scoped game_structural_fingerprint() for Counter-Strike 2 to cs2_video.txt.
+
+Stage 6 (Round A + Round B Live Validation on .9) - DONE (2026-12-08)
+- Round A: 15/15 cases across resolution, screen_mode, vsync, frame_limit, upscaling, and upscaling_mode (FSR Ultra Quality / Quality / Balanced / Performance) passed guarded backup_and_write -> read-back -> byte-exact restore + restore_pristine_backup check.
+- Round B: wrote resolution=1600x900, screen_mode=Windowed, vsync=On, frame_limit=120 FPS, upscaling=FSR, upscaling_mode=Quality -> launched cs2.exe -novid -> confirmed window rect (152,59)-(1768,998) (1600x900 client area) and 100% persistence of all 6 settings after exit. Restored baseline byte-for-byte.

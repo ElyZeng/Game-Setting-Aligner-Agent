@@ -99,6 +99,13 @@ def build_preview(
                 and default_selection["selected"]
             ):
                 default_selection = {"selected": False, "reason": "not_game_settings"}
+            if (
+                "doom: the dark ages" in game_name.casefold()
+                and os.path.basename(str(config_file.get("expanded_path", ""))).casefold()
+                != "doomthedarkagesconfig.local"
+                and default_selection["selected"]
+            ):
+                default_selection = {"selected": False, "reason": "not_game_settings"}
             included = file_id in selected_ids if selected_ids is not None else bool(default_selection["selected"])
             total_bytes += size if include_content and included else 0
             files.append({

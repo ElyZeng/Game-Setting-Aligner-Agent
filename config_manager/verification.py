@@ -149,6 +149,30 @@ def game_structural_fingerprint(
             if Path(str(config_file.get("expanded_path", ""))).name.casefold()
             == "gameusersettings.ini"
         ]
+    elif "counter-strike 2" in game.casefold():
+        scoped = [
+            config_file for config_file in files
+            if Path(str(config_file.get("expanded_path", ""))).name.casefold()
+            == "cs2_video.txt"
+        ]
+        if scoped:
+            files = scoped
+    elif game.casefold() in {"dota 2", "dota2"}:
+        scoped = [
+            config_file for config_file in files
+            if Path(str(config_file.get("expanded_path", ""))).name.casefold()
+            == "video.txt"
+        ]
+        if scoped:
+            files = scoped
+    elif "doom: the dark ages" in game.casefold():
+        scoped = [
+            config_file for config_file in files
+            if Path(str(config_file.get("expanded_path", ""))).name.casefold()
+            == "doomthedarkagesconfig.local"
+        ]
+        if scoped:
+            files = scoped
     return structural_fingerprint(files)
 
 

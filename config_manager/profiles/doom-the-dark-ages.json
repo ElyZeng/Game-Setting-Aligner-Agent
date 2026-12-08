@@ -1,0 +1,68 @@
+{
+  "id": "doom-the-dark-ages",
+  "match": {
+    "names": ["DOOM: The Dark Ages", "Doom: The Dark Ages"],
+    "steam_appid": 3017860
+  },
+  "engine": "idtech8",
+  "files": {
+    "main": { "path": "DOOMTheDarkAgesConfig.local", "codec": "raw_text" }
+  },
+  "settings": {
+    "resolution": { "file": "main" },
+    "screen_mode": { "file": "main" },
+    "vsync": { "file": "main" },
+    "frame_limit": { "file": "main" },
+    "dynamic_resolution": { "file": "main" },
+    "upscaling": { "file": "main" },
+    "upscaling_mode": { "file": "main" },
+    "frame_generation": { "file": "main" },
+    "quick_preset": { "file": "main" }
+  },
+  "parser_fn": "doom_dark_ages_parse",
+  "writer_fn": "doom_dark_ages_write",
+  "write_detail": "DOOM: The Dark Ages settings written",
+  "parse_mode": "single_file",
+  "_parser_fn_note": "Dedicated parser_fn/writer_fn wrapping _parse_doom_dark_ages / _write_doom_dark_ages on idTech 8's DOOMTheDarkAgesConfig.local. Maps r_windowWidth/Height + r_initialModeWidth/Height (resolution), r_fullscreen (0=Windowed, 1=Fullscreen, 2=Borderless Windowed), r_swapInterval (0=Off, 1=On, 2=Triple Buffered, -1=Adaptive), com_adaptiveTickMaxHz (frame_limit), rs_enable (dynamic_resolution), r_xessEnabled + r_xessQuality / r_streamlineDLSS + r_dlssQuality / r_amdfsrQuality (upscaling + upscaling_mode), and r_amdffxFGMode / r_streamlineDLSSGMode (frame_generation).",
+  "constraints": [],
+  "readback_aliases": {},
+  "fingerprint_scope": ["main"],
+  "required_keys": {
+    "main": ["configVersion"]
+  },
+  "version_policy": "exact",
+  "verified": [
+    {
+      "platform": "Steam",
+      "version": "1, 0, 0, 1",
+      "fingerprint": "3d1ad677e0cf0772d8de3a498795f7ea13bc0373f6fc4480b097a754e4e3ebed",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "dynamic_resolution": "L3",
+        "upscaling": "L3",
+        "upscaling_mode": "L3",
+        "frame_generation": "L3"
+      }
+    }
+  ],
+  "_verified_note": "Live-verified on .9 (2026-12-08, Steam App ID 3017860, exe version '1, 0, 0, 1', fingerprint 3d1ad677e0cf0772d8de3a498795f7ea13bc0373f6fc4480b097a754e4e3ebed). Round A + Round B live launch confirmed DOOMTheDarkAges.exe honors r_windowWidth/Height and r_fullscreen (verified 1600x900 windowed rect (0,0)-(1616,939)) and preserves all local cvars across launch and exit.",
+  "anticheat": {
+    "detected": [],
+    "review": "n/a",
+    "basis": "Scanned live install on .9 (D:\\SteamLibrary\\steamapps\\common\\DOOMTheDarkAges) on 2026-12-08 via detect_anticheat(): no anti-cheat components present. Single-player FPS.",
+    "scope": [
+      "resolution",
+      "screen_mode",
+      "vsync",
+      "frame_limit",
+      "dynamic_resolution",
+      "upscaling",
+      "upscaling_mode",
+      "frame_generation"
+    ]
+  },
+  "process_ignore": ["idTechLauncher.exe"]
+}
