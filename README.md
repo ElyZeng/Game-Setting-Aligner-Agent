@@ -40,6 +40,41 @@
 
 ---
 
+## 支援遊戲清單 / Supported Games
+
+目前內建 **18 款專屬遊戲 Profile**（`config_manager/profiles/*.json`），以及 **50+ 款遊戲的離線路徑快取**（`cache/wiki_cache.json`）與 PCGamingWiki 線上查詢：  
+Game Tuner currently ships **18 dedicated game profiles** (`config_manager/profiles/*.json`), plus an **offline path cache for 50+ titles** (`cache/wiki_cache.json`) and live PCGamingWiki lookup:
+
+### 已驗證讀寫支援 / Verified Read & Guarded Write Support (13)
+
+| 遊戲名稱 / Game Title | 引擎與設定格式 / Engine & Config Format | 支援狀態 / Status | 支援設定項目 / Supported Settings |
+|---|---|---|---|
+| **Black Myth: Wukong** | Unreal Engine 5 (`GameUserSettings.ini`) | `write_verified` (L3/L2) | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode, Frame Gen, Quick Preset |
+| **Black Myth: Wukong Benchmark Tool** | Unreal Engine 5 (`GameUserSettings.ini`) | `write_candidate` | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode, Frame Gen, Quick Preset |
+| **Cyberpunk 2077** | REDengine 4 (`UserSettings.json`) | `write_candidate` | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode, Quick Preset |
+| **Forza Horizon 6** | ForzaTech (`UserConfigSelections` XML + `fullscreen_choice`) | `write_candidate` (L2) | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode, Quick Preset |
+| **F1® 25** | EGO Engine (`hardware_settings_config.xml`) | `write_candidate` (L2) | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode, Quick Preset |
+| **Grand Theft Auto V Enhanced** | RAGE (`settings.xml`, guarded XML writer) | `write_candidate` | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode, Frame Gen, Quick Preset |
+| **Hogwarts Legacy** | Unreal Engine 4 (`GameUserSettings.ini` + `SavedUserOptions.sav` sidecar) | `write_verified` (L3) | Resolution, Screen Mode, VSync, Frame Limit, Dynamic Res, Upscaling, Upscaling Mode, Frame Gen, Quick Preset |
+| **Shadow of the Tomb Raider** | Foundation Engine (Windows Registry `Graphics`) | `write_verified` (L3) | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode |
+| **Clair Obscur: Expedition 33** | Unreal Engine 5 (`GameUserSettings.ini`) | `write_candidate` (L3/L2) | Resolution, Screen Mode, VSync, Frame Limit, Dynamic Res, Upscaling, Upscaling Mode, Frame Gen, Quick Preset |
+| **DOOM: The Dark Ages** | idTech 8 (`DOOMTheDarkAgesConfig.local`) | `write_verified` (L3) | Resolution, Screen Mode, VSync, Frame Limit, Dynamic Res, Upscaling, Upscaling Mode, Frame Gen |
+| **Dota 2 (DOTA2)** | Source 2 (`video.txt` + `machine_convars.vcfg` sidecar) | `write_verified` (L3) | Resolution, Screen Mode, VSync, Frame Limit |
+| **Counter-Strike 2** | Source 2 (`cs2_video.txt` + `cs2_machine_convars.vcfg` sidecar) | `write_verified` (L3) | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode |
+| **007 First Light** | Glacier 2 (Windows Registry `007 First Light`) | `write_candidate` (L3/L2) | Resolution, Screen Mode, VSync, Frame Limit, Upscaling, Upscaling Mode, Frame Gen, Quick Preset |
+
+### 唯讀或待實機版本指紋開放寫入 / Read-Only or Awaiting Live Build Fingerprint (5)
+
+| 遊戲名稱 / Game Title | 引擎與設定格式 / Engine & Config Format | 支援狀態 / Status | 說明 / Notes |
+|---|---|---|---|
+| **Death Stranding 2: On the Beach** | Decima Engine (Windows Registry `Graphics`) | `read_verified` (Read-only) | 已完成實機 Registry 讀取與枚舉驗證 / Live Registry read & enum verified |
+| **Horizon Zero Dawn™ Remastered** | Decima Engine (Windows Registry `Graphics`) | `read_verified` (Read-only) | 支援 Registry 讀取 / Registry read supported |
+| **Street Fighter 6** | RE Engine (`config.ini`) | `read_verified` (Read-only) | 支援 `config.ini` 讀取 / `config.ini` read supported |
+| **Indiana Jones and The Great Circle** | Motor / idTech (`TheGreatCircleConfig.local`) | Profile + Parser/Writer ready | 讀寫邏輯與單元測試已完成，待實機版本指紋解鎖寫入 / Parser & writer tested; awaits live build fingerprint |
+| **Crimson Desert** | BlackSpace Engine (`user_engine_option_save.xml`) | Profile + Parser/Writer ready | 讀寫邏輯與單元測試已完成，待實機版本指紋解鎖寫入 / Parser & writer tested; awaits live build fingerprint |
+
+---
+
 ## 架構總覽 / Architecture Overview
 
 這張圖可以用來在約 3 分鐘內說明 Game Tuner 的完整機制：
