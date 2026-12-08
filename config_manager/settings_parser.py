@@ -153,6 +153,23 @@ SETTING_OPTIONS: Dict[str, List[str]] = {
     ],
 }
 
+# Common Quick Preset choices exposed in the GUI's Global Settings panel.
+# Per-game applicability is still filtered against setting_options_for_game().
+GLOBAL_QUICK_PRESET_OPTIONS: List[str] = [
+    "—",
+    "Low",
+    "Medium",
+    "High",
+    "Ultra",
+    "Very High",
+    "Epic",
+    "Cinematic",
+    "Extreme",
+    "Lowest",
+    "Normal",
+    "Highest",
+]
+
 # Forza Horizon 6 (UserConfig Version="52") stores FrameRate as a fraction of the display refresh rate:
 # 0..3 = refresh / 4, 3, 2, 1 and 4 = "Unlocked (variable)", which the game only offers with VSync Off.
 # The refresh rate is in the same file (<MonitorRefreshPeriod value="0.006944"/> = 1/144 s).

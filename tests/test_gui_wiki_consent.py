@@ -132,6 +132,87 @@ def test_later_scan_prompts_only_for_new_uncached_game(monkeypatch):
     assert app._offer_wiki_download([installed]) is None
     assert app._offer_wiki_download([installed, new_game]) is True
 
+
+def test_global_quick_preset_options_exposed_and_unmapped_games_reported(monkeypatch):
+    assert "High" in gui_app.GLOBAL_QUICK_PRESET_OPTIONS
+    assert "Ultra" in gui_app.GLOBAL_QUICK_PRESET_OPTIONS
+
+    row_hogwarts = SimpleNamespace(
+        game_name="Hogwarts Legacy",
+        _config_dicts=[{"found": True, "content": "[x]"}],
+        _key_settings={"quick_preset": "Medium", "upscaling": "XeSS"},
+        _setting_labels={},
+        verification={"status": "write_verified", "rule": {"supported_settings": ["quick_preset"]}},
+    )
+    row_wukong = SimpleNamespace(
+        game_name="Black Myth: Wukong",
+        _config_dicts=[{"found": True, "content": "[x]"}],
+        _key_settings={"quick_preset": "Medium", "upscaling": "XeSS"},
+        _setting_labels={},
+        verification={"status": "write_verified", "rule": {"supported_settings": ["quick_preset"]}},
+    )
+    row_cs2 = SimpleNamespace(
+        game_name="Counter-Strike 2",
+        _config_dicts=[{"found": True, "content": "[x]"}],
+        _key_settings={"quick_preset": "N/A", "upscaling": "Off"},
+        _setting_labels={},
+        verification={"status": "write_verified", "rule": {"supported_settings": ["resolution"]}},
+    )
+    row_no_cfg = SimpleNamespace(
+        game_name="Unlaunched Game",
+        _config_dicts=[],
+        _key_settings=None,
+        _setting_labels={},
+        verification={"status": "candidate", "rule": None},
+    )
+
+    applicable, unmapped = gui_app._classify_global_apply_rows(
+        [row_hogwarts, row_wukong, row_cs2, row_no_cfg],
+        {"quick_preset": "Ultra"},
+    )
+    assert [(r.game_name, ch) for r, ch in applicable] == [
+        ("Hogwarts Legacy", {"quick_preset": "Ultra"})
+    ]
+    unmapped_dict = dict(unmapped)
+    assert "Black Myth: Wukong" in unmapped_dict
+    assert "Very High" in unmapped_dict["Black Myth: Wukong"]
+    assert "無法對應" in unmapped_dict["Black Myth: Wukong"]
+    assert "Counter-Strike 2" in unmapped_dict
+    assert "N/A" in unmapped_dict["Counter-Strike 2"]
+    assert "Unlaunched Game" in unmapped_dict
+
+    app = gui_app.App.__new__(gui_app.App)
+    app._game_rows = [row_hogwarts, row_wukong, row_cs2, row_no_cfg]
+    app._global_vars = {
+        k: SimpleNamespace(get=lambda k=k: "Ultra" if k == "quick_preset" else "—")
+        for k in gui_app.ALL_KEYS
+    }
+    app._safe_apply = lambda row, changes: [{"status": "ok", "path": "cfg", "detail": "ok"}]
+
+    confirm_messages = []
+    info_messages = []
+    monkeypatch.setattr(
+        gui_app.messagebox,
+        "askyesno",
+        lambda title, msg: confirm_messages.append((title, msg)) or True,
+    )
+    monkeypatch.setattr(
+        gui_app.messagebox,
+        "showinfo",
+        lambda title, msg: info_messages.append((title, msg)),
+    )
+
+    app._global_apply()
+
+    assert len(confirm_messages) == 1
+    assert "Hogwarts Legacy (Quick Preset=Ultra)" in confirm_messages[0][1]
+    assert "Black Myth: Wukong — Quick Preset 'Ultra' 無法對應" in confirm_messages[0][1]
+    assert "Counter-Strike 2 — Quick Preset: N/A" in confirm_messages[0][1]
+    assert "Unlaunched Game — No config detected" in confirm_messages[0][1]
+    assert len(info_messages) == 1
+    assert "Black Myth: Wukong" in info_messages[0][1]
+
+
     assert app._wiki_client.decisions == [("Newly Installed Game", "accepted")]
     assert len(prompts) == 1
     assert "Newly Installed Game" in prompts[0][1]

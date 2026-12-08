@@ -41,8 +41,10 @@ from config_manager.settings_parser import (
     UPSCALING,
     UPSCALING_MODE,
     FRAME_GENERATION,
+    QUICK_PRESET,
     DISPLAY_NAMES,
     DISPLAY_NAMES_EN,
+    GLOBAL_QUICK_PRESET_OPTIONS,
     SETTING_OPTIONS,
     setting_options_for_game,
     is_setting_writable_for_game,
@@ -94,6 +96,69 @@ def _verification_allows_setting(verification: Dict[str, Any], key: str) -> bool
     rule = verification.get("rule") or {}
     supported_settings = rule.get("supported_settings", [])
     return isinstance(supported_settings, list) and key in supported_settings
+
+
+def _classify_global_apply_rows(
+    game_rows: List[Any],
+    global_changes: Dict[str, str],
+) -> tuple[List[tuple[Any, Dict[str, str]]], List[tuple[str, str]]]:
+    """Classify installed game rows into applicable vs unmapped/skipped with reasons.
+
+    Returns ``(applicable, unmapped)`` where:
+    - ``applicable`` is a list of ``(row, game_changes_dict)`` for rows that can
+      apply at least one of *global_changes*.
+    - ``unmapped`` is a list of ``(game_name, reason_text)`` for installed games
+      that could not map one or more selected settings (including the game's
+      available options when a preset/option name does not match).
+    """
+    applicable: List[tuple[Any, Dict[str, str]]] = []
+    unmapped: List[tuple[str, str]] = []
+
+    for row in game_rows:
+        if not getattr(row, "_config_dicts", None) or not getattr(row, "_key_settings", None):
+            unmapped.append((row.game_name, "No config detected (尚未偵測到設定檔)"))
+            continue
+
+        game_changes: Dict[str, str] = {}
+        reasons: List[str] = []
+        method = global_changes.get(UPSCALING) or row._key_settings.get(UPSCALING)
+
+        for key, value in global_changes.items():
+            label = DISPLAY_NAMES_EN.get(key, key)
+            cur_val = row._key_settings.get(key)
+            if cur_val is None or (cur_val == "N/A" and key != UPSCALING_MODE):
+                reasons.append(f"{label}: N/A (遊戲無此設定)")
+                continue
+            if not is_setting_writable_for_game(row.game_name, key):
+                reasons.append(f"{label}: N/A (遊戲不支援寫入此項目)")
+                continue
+            if not _verification_allows_setting(getattr(row, "verification", {}), key):
+                status = (getattr(row, "verification", {}) or {}).get("status", "candidate")
+                reasons.append(f"{label}: Read-only ({status})")
+                continue
+            raw_opts = [
+                opt for opt in setting_options_for_game(
+                    row.game_name, key, cur_val, upscaling_method=method
+                )
+                if opt not in (None, "—")
+            ]
+            # Strip GUI annotations like " (recommended for proper scaling)" when matching
+            normalized_map = {str(opt).split(" (recommended", 1)[0].strip(): opt for opt in raw_opts}
+            if value in raw_opts:
+                game_changes[key] = value
+            elif value in normalized_map:
+                game_changes[key] = value
+            else:
+                avail = ", ".join(normalized_map.keys()) if normalized_map else "None"
+                reasons.append(f"{label} '{value}' 無法對應 (支援: {avail})")
+
+        if game_changes:
+            applicable.append((row, game_changes))
+        if reasons:
+            prefix = "部分略過 — " if game_changes else ""
+            unmapped.append((row.game_name, prefix + "; ".join(reasons)))
+
+    return applicable, unmapped
 
 
 def adjust_f1_frame_generation_changes(
@@ -163,6 +228,7 @@ class GameRow:
         "upscaling": "🔍",
         "upscaling_mode": "🔍",
         "frame_generation": "🎞️",
+        "quick_preset": "🎨",
     }
 
     def __init__(
@@ -728,7 +794,11 @@ class App:
                 width=120,
             ).grid(row=row, column=col, sticky="w", padx=(8, 2), pady=2)
 
-            options = SETTING_OPTIONS.get(key, ["—"])
+            options = (
+                GLOBAL_QUICK_PRESET_OPTIONS
+                if key == QUICK_PRESET
+                else SETTING_OPTIONS.get(key, ["—"])
+            )
             var = ctk.StringVar(value="—")
             self._global_vars[key] = var
 
@@ -1456,52 +1526,36 @@ class App:
             )
             return
 
-        def _is_applicable(row: GameRow, key: str, value: str) -> bool:
-            if not row._key_settings or row._key_settings.get(key) is None:
-                return False
-            if row._key_settings.get(key) == "N/A" and key != UPSCALING_MODE:
-                return False
-            if not is_setting_writable_for_game(row.game_name, key):
-                return False
-            if not _verification_allows_setting(row.verification, key):
-                return False
-            method = global_changes.get(UPSCALING) or row._key_settings.get(UPSCALING)
-            return value in setting_options_for_game(
-                row.game_name,
-                key,
-                row._key_settings.get(key),
-                upscaling_method=method,
-            )
-
-        # Find all games that support each changed setting
-        applicable: List[GameRow] = []
-        for row in self._game_rows:
-            if not row._config_dicts or not row._key_settings:
-                continue
-            # Only apply settings that the game actually supports (not None, not N/A)
-            game_applicable = {
-                k: v for k, v in global_changes.items()
-                if _is_applicable(row, k, v)
-            }
-            if game_applicable:
-                applicable.append(row)
+        applicable, unmapped = _classify_global_apply_rows(self._game_rows, global_changes)
+        unmapped_section = (
+            f"\n\n⚠️ Installed games not mapped / 無法對應的已安裝遊戲 ({len(unmapped)}):\n"
+            + "\n".join(f"  • {name} — {reason}" for name, reason in unmapped)
+            if unmapped
+            else ""
+        )
 
         if not applicable:
             messagebox.showinfo(
                 "No Applicable Games",
                 "No games found that support the selected settings.\n"
-                "Games need detected config files to apply settings.",
+                "Games need detected config files and matching options to apply settings."
+                + unmapped_section,
             )
             return
 
         settings_desc = ", ".join(
             f"{DISPLAY_NAMES_EN.get(k, k)}: {v}" for k, v in global_changes.items()
         )
-        game_list = "\n".join(f"  • {row.game_name}" for row in applicable)
+        game_list = "\n".join(
+            f"  • {row.game_name} ({', '.join(f'{DISPLAY_NAMES_EN.get(k, k)}={v}' for k, v in game_changes.items())})"
+            for row, game_changes in applicable
+        )
         if not messagebox.askyesno(
             "Confirm Global Apply",
             f"Apply these settings to {len(applicable)} game(s)?\n\n"
-            f"Settings: {settings_desc}\n\n{game_list}",
+            f"Settings: {settings_desc}\n\n"
+            f"✅ Applicable games ({len(applicable)}):\n{game_list}"
+            f"{unmapped_section}",
         ):
             return
 
@@ -1509,12 +1563,7 @@ class App:
         total_err = 0
         error_details: List[str] = []
 
-        for row in applicable:
-            # Only apply supported settings for this game
-            game_changes = {
-                k: v for k, v in global_changes.items()
-                if _is_applicable(row, k, v)
-            }
+        for row, game_changes in applicable:
             if not game_changes:
                 continue
 
@@ -1542,13 +1591,13 @@ class App:
             msg = "\n".join(f"  • {e}" for e in error_details)
             messagebox.showwarning(
                 "Global Apply Partial",
-                f"Applied to {total_ok} file(s), {total_err} error(s):\n\n{msg}",
+                f"Applied to {total_ok} file(s), {total_err} error(s):\n\n{msg}{unmapped_section}",
             )
         else:
             messagebox.showinfo(
                 "Global Apply Complete",
                 f"Successfully applied settings to {total_ok} config file(s) "
-                f"across {len(applicable)} game(s).",
+                f"across {len(applicable)} game(s).{unmapped_section}",
             )
 
     def _batch_apply(self) -> None:
