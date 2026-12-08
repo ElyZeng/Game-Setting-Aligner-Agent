@@ -115,6 +115,23 @@ def test_load_all_real_profiles_succeeds():
     assert dota_profile.writer_fn == "dota2_write"
     assert dota_profile.parse_mode == "multi_file"
 
+    assert "indiana-jones-and-the-great-circle" in profiles
+    ij_profile = profiles["indiana-jones-and-the-great-circle"]
+    assert ij_profile.matches("Indiana Jones and the Great Circle")
+    assert ij_profile.matches("Indiana Jones and The Great Circle")
+
+    assert "007-first-light" in profiles
+    fl_profile = profiles["007-first-light"]
+    assert fl_profile.matches("007 First Light")
+    assert fl_profile.parse_mode == "multi_file"
+
+    assert "crimson-desert" in profiles
+    cd_profile = profiles["crimson-desert"]
+    assert cd_profile.matches("Crimson Desert")
+    assert cd_profile.matches("Crimson Desert Enhanced")
+    assert cd_profile.parser_fn == "crimson_desert_parse"
+    assert cd_profile.writer_fn == "crimson_desert_write"
+
 
 def _write_profile(tmp_path, data):
     path = tmp_path / "broken.json"

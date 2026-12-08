@@ -137,6 +137,18 @@ def _doom_dark_ages_write(content: str, settings: Dict[str, Optional[str]]) -> s
     return _write_doom_dark_ages(content, settings)
 
 
+def _crimson_desert_parse(content: str) -> Dict[str, Optional[str]]:
+    from .settings_parser import _parse_crimson_desert_xml
+
+    return _parse_crimson_desert_xml(content)
+
+
+def _crimson_desert_write(content: str, settings: Dict[str, Optional[str]]) -> str:
+    from .settings_writer import _write_crimson_desert_xml
+
+    return _write_crimson_desert_xml(content, settings)
+
+
 def _forza_parse(content: str) -> Dict[str, Optional[str]]:
     from .settings_parser import _parse_forza_xml
 
@@ -316,6 +328,8 @@ def register_all() -> None:
     _registry.register("write_side_effect_fn", "source2_convars_sidecar", _source2_convars_sidecar)
     _registry.register("parser_fn", "doom_dark_ages_parse", _doom_dark_ages_parse)
     _registry.register("writer_fn", "doom_dark_ages_write", _doom_dark_ages_write)
+    _registry.register("parser_fn", "crimson_desert_parse", _crimson_desert_parse)
+    _registry.register("writer_fn", "crimson_desert_write", _crimson_desert_write)
     _registry.register("parser_fn", "forza_parse", _forza_parse)
     _registry.register("writer_fn", "forza_write", _forza_write)
     _registry.register("write_side_effect_fn", "forza_fullscreen_sidecar", _forza_fullscreen_sidecar)

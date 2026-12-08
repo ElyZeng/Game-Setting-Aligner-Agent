@@ -1460,10 +1460,10 @@ def _write_registry_json(
     val = settings.get(RESOLUTION)
     if val and "x" in val:
         w, h = val.split("x", 1)
-        for k in ("FullscreenWidth", "WindowWidth", "UserWindowWidth"):
+        for k in ("FullscreenWidth", "ResolutionWidth", "WindowWidth", "UserWindowWidth"):
             if k in gfx:
                 gfx[k] = int(w.strip())
-        for k in ("FullscreenHeight", "WindowHeight", "UserWindowHeight"):
+        for k in ("FullscreenHeight", "ResolutionHeight", "WindowHeight", "UserWindowHeight"):
             if k in gfx:
                 gfx[k] = int(h.strip())
 
@@ -1472,6 +1472,8 @@ def _write_registry_json(
     if val is not None and "Fullscreen" in gfx:
         if val == "Windowed":
             gfx["Fullscreen"] = 0
+            if "ExclusiveFullscreen" in gfx:
+                gfx["ExclusiveFullscreen"] = 0
         else:
             gfx["Fullscreen"] = 1
             if "ExclusiveFullscreen" in gfx:
@@ -1494,6 +1496,8 @@ def _write_registry_json(
                 pass
     elif val is not None and "ForceHalfRefreshRate" in gfx:
         gfx["ForceHalfRefreshRate"] = 1 if val == "Half Refresh Rate" else 0
+    elif val is not None and "VSyncInterval" in gfx:
+        gfx["VSyncInterval"] = 2 if val == "Half Refresh Rate" else 1
 
     # Dynamic Resolution
     val = settings.get(DYNAMIC_RESOLUTION)
@@ -1515,6 +1519,19 @@ def _write_registry_json(
             quality_map = {"Ultra Performance": 0, "Performance": 1, "Balanced": 2, "Quality": 3, "Ultra Quality": 4}
             if mode in quality_map:
                 gfx["UpscaleQuality"] = quality_map[mode]
+    elif "SSAAMethod" in gfx:
+        # Glacier 2 (007 First Light): SSAAMethod (0=Off, 1=DLSS, 2=FSR, 3=XeSS)
+        glacier_methods = {"Off": 0, "DLSS": 1, "FSR": 2, "XeSS": 3}
+        glacier_dlss_q = {"Quality": 0, "Balanced": 1, "Performance": 2, "Ultra Performance": 3, "DLAA": 4}
+        glacier_fsr_q = {"Native AA": 0, "Quality": 1, "Balanced": 2, "Performance": 3, "Ultra Performance": 4}
+        cur_m = {0: "Off", 1: "DLSS", 2: "FSR", 3: "XeSS"}.get(gfx.get("SSAAMethod", 0), "Off")
+        target_m = val if val is not None else cur_m
+        if target_m in glacier_methods:
+            gfx["SSAAMethod"] = glacier_methods[target_m]
+        if target_m == "DLSS" and "DLSSQuality" in gfx and mode in glacier_dlss_q:
+            gfx["DLSSQuality"] = glacier_dlss_q[mode]
+        elif target_m == "FSR" and "FSRResolution" in gfx and mode in glacier_fsr_q:
+            gfx["FSRResolution"] = glacier_fsr_q[mode]
     elif any(k in gfx for k in ("XESS", "DLSS", "CAS")):
         xess_mode_map = {"Performance": 1, "Balanced": 2, "Quality": 3, "Ultra Quality": 4}
         dlss_mode_map = {"Performance": 1, "Balanced": 2, "Quality": 3, "Ultra Performance": 4}
@@ -1562,10 +1579,34 @@ def _write_registry_json(
     # Frame Generation
     val = settings.get(FRAME_GENERATION)
     if val is not None:
-        if "FrameGen" in gfx:
-            gfx["FrameGen"] = 0 if val == "Off" else 1
-        if "DLSSG" in gfx:
-            gfx["DLSSG"] = 0 if val == "Off" else 1
+        if "DLSSFrameGen" in gfx or "FSRFrameGen" in gfx:
+            if val == "FSR Frame Gen":
+                if "FSRFrameGen" in gfx:
+                    gfx["FSRFrameGen"] = 1
+                if "DLSSFrameGen" in gfx:
+                    gfx["DLSSFrameGen"] = 0
+            elif val == "DLSS Frame Gen":
+                if "DLSSFrameGen" in gfx:
+                    gfx["DLSSFrameGen"] = 1
+                if "FSRFrameGen" in gfx:
+                    gfx["FSRFrameGen"] = 0
+            else:
+                if "DLSSFrameGen" in gfx:
+                    gfx["DLSSFrameGen"] = 0
+                if "FSRFrameGen" in gfx:
+                    gfx["FSRFrameGen"] = 0
+        else:
+            if "FrameGen" in gfx:
+                gfx["FrameGen"] = 0 if val == "Off" else 1
+            if "DLSSG" in gfx:
+                gfx["DLSSG"] = 0 if val == "Off" else 1
+
+    # Quick Preset
+    val = settings.get(QUICK_PRESET)
+    if val is not None and "QualityProfile" in gfx:
+        qp_map = {"Minimum": 0, "Low": 1, "Medium": 2, "High": 3, "Ultra": 4}
+        if val in qp_map:
+            gfx["QualityProfile"] = qp_map[val]
 
     return json.dumps(data, indent=2, ensure_ascii=False)
 
@@ -1725,6 +1766,63 @@ def _write_doom_dark_ages(
         else:
             result = _set_idtech_cvar(result, "r_amdffxFGMode", "0")
             result = _set_idtech_cvar(result, "r_streamlineDLSSGMode", "0")
+
+    return result
+
+
+def _write_crimson_desert_xml(
+    content: str, settings: Dict[str, Optional[str]]
+) -> str:
+    """Patch Crimson Desert user_engine_option_save.xml with new settings."""
+    result = content
+
+    val = settings.get(RESOLUTION)
+    if val and "x" in val:
+        w, h = val.split("x", 1)
+        for k in ("ResolutionWidth", "width"):
+            result = _replace_xml_option(result, k, w.strip())
+            result = _replace_xml_attr(result, "resolution", k, w.strip())
+            result = _replace_xml_attr(result, "EngineOption", k, w.strip())
+        for k in ("ResolutionHeight", "height"):
+            result = _replace_xml_option(result, k, h.strip())
+            result = _replace_xml_attr(result, "resolution", k, h.strip())
+            result = _replace_xml_attr(result, "EngineOption", k, h.strip())
+
+    val = settings.get(SCREEN_MODE)
+    if val is not None:
+        for k in ("ScreenMode", "screenMode", "windowMode"):
+            result = _replace_xml_option(result, k, val)
+            result = _replace_xml_attr(result, "EngineOption", k, val)
+
+    val = settings.get(VSYNC)
+    if val is not None:
+        for k in ("VSync", "vsync"):
+            result = _replace_xml_option(result, k, "1" if val == "On" else "0")
+            result = _replace_xml_attr(result, "EngineOption", k, "1" if val == "On" else "0")
+
+    val = settings.get(UPSCALING)
+    if val is not None:
+        for k in ("Upscaling", "upscaler"):
+            result = _replace_xml_option(result, k, val)
+            result = _replace_xml_attr(result, "EngineOption", k, val)
+
+    mode = settings.get(UPSCALING_MODE)
+    if mode is not None:
+        for k in ("UpscalingMode", "upscaleQuality"):
+            result = _replace_xml_option(result, k, mode)
+            result = _replace_xml_attr(result, "EngineOption", k, mode)
+
+    val = settings.get(FRAME_GENERATION)
+    if val is not None:
+        for k in ("FrameGeneration", "frameGen"):
+            result = _replace_xml_option(result, k, "1" if val == "On" else "0")
+            result = _replace_xml_attr(result, "EngineOption", k, "1" if val == "On" else "0")
+
+    val = settings.get(QUICK_PRESET)
+    if val is not None:
+        for k in ("QuickPreset", "preset", "GraphicPreset"):
+            result = _replace_xml_option(result, k, val)
+            result = _replace_xml_attr(result, "EngineOption", k, val)
 
     return result
 

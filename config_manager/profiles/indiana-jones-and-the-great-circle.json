@@ -1,0 +1,55 @@
+{
+  "id": "indiana-jones-and-the-great-circle",
+  "match": {
+    "names": [
+      "Indiana Jones and the Great Circle",
+      "Indiana Jones and The Great Circle"
+    ],
+    "steam_appid": 2677660
+  },
+  "engine": "motor",
+  "files": {
+    "main": { "path": "TheGreatCircleConfig.local", "codec": "raw_text" }
+  },
+  "settings": {
+    "resolution": { "file": "main" },
+    "screen_mode": { "file": "main" },
+    "vsync": { "file": "main" },
+    "frame_limit": { "file": "main" },
+    "dynamic_resolution": { "file": "main" },
+    "upscaling": { "file": "main" },
+    "upscaling_mode": { "file": "main" },
+    "frame_generation": { "file": "main" },
+    "quick_preset": { "file": "main" }
+  },
+  "parser_fn": "doom_dark_ages_parse",
+  "writer_fn": "doom_dark_ages_write",
+  "write_detail": "Indiana Jones and the Great Circle settings written",
+  "parse_mode": "single_file",
+  "_parser_fn_note": "Motor / idTech 7-derived engine using %USERPROFILE%\\Saved Games\\MachineGames\\TheGreatCircle\\base\\TheGreatCircleConfig.local with the same idTech cvar structure (r_windowWidth/Height, r_fullscreen, r_swapInterval, com_adaptiveTickMaxHz, rs_enable, r_xessEnabled+r_xessQuality, r_streamlineDLSS+r_dlssQuality, r_amdfsrQuality, r_amdffxFGMode/r_streamlineDLSSGMode) as DOOM: The Dark Ages.",
+  "constraints": [],
+  "readback_aliases": {},
+  "fingerprint_scope": ["main"],
+  "required_keys": {
+    "main": ["configVersion"]
+  },
+  "version_policy": "exact",
+  "verified": [],
+  "_verified_note": "Offline unit tests verified; .9 Steam account (gfxtesttw) does not hold a license for AppID 2677660 ('無授權'), so verified[] is left empty until a licensed machine captures the live build version.",
+  "anticheat": {
+    "detected": [],
+    "review": "n/a",
+    "basis": "Single-player action-adventure title; no anti-cheat documented on PCGamingWiki.",
+    "scope": [
+      "resolution",
+      "screen_mode",
+      "vsync",
+      "frame_limit",
+      "dynamic_resolution",
+      "upscaling",
+      "upscaling_mode",
+      "frame_generation"
+    ]
+  },
+  "process_ignore": []
+}

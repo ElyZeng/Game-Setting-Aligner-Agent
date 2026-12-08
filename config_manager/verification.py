@@ -173,6 +173,14 @@ def game_structural_fingerprint(
         ]
         if scoped:
             files = scoped
+    elif "indiana jones" in game.casefold():
+        scoped = [
+            config_file for config_file in files
+            if Path(str(config_file.get("expanded_path", ""))).name.casefold()
+            == "thegreatcircleconfig.local"
+        ]
+        if scoped:
+            files = scoped
     return structural_fingerprint(files)
 
 

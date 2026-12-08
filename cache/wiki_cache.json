@@ -399,5 +399,45 @@
     ],
     "expanded_paths": [],
     "source": "mediawiki"
+  },
+  "Indiana Jones and the Great Circle": {
+    "page_title": "Indiana Jones and the Great Circle",
+    "raw_paths": [
+      "{{P|userprofile}}\\Saved Games\\MachineGames\\TheGreatCircle\\base\\"
+    ],
+    "expanded_paths": [],
+    "source": "mediawiki"
+  },
+  "Indiana Jones and The Great Circle": {
+    "page_title": "Indiana Jones and the Great Circle",
+    "raw_paths": [
+      "{{P|userprofile}}\\Saved Games\\MachineGames\\TheGreatCircle\\base\\"
+    ],
+    "expanded_paths": [],
+    "source": "mediawiki"
+  },
+  "007 First Light": {
+    "page_title": "007 First Light",
+    "raw_paths": [
+      "{{p|hkcu}}\\Software\\IO Interactive\\007 First Light"
+    ],
+    "expanded_paths": [],
+    "source": "mediawiki"
+  },
+  "Crimson Desert": {
+    "page_title": "Crimson Desert",
+    "raw_paths": [
+      "{{p|localappdata}}/Pearl Abyss/CD/save/user_engine_option_save.xml"
+    ],
+    "expanded_paths": [],
+    "source": "mediawiki"
+  },
+  "Crimson Desert Enhanced": {
+    "page_title": "Crimson Desert",
+    "raw_paths": [
+      "{{p|localappdata}}/Pearl Abyss/CD/save/user_engine_option_save.xml"
+    ],
+    "expanded_paths": [],
+    "source": "mediawiki"
   }
 }

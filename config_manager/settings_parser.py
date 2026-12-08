@@ -475,7 +475,7 @@ def setting_options_for_game(
             return ["—", "Off", "On (mode 1)"]
         if key == QUICK_PRESET:
             return ["—", "Low", "Medium", "High", "Epic", "Cinematic"]
-    if "doom: the dark ages" in name:
+    if "doom: the dark ages" in name or "indiana jones" in name:
         if key == SCREEN_MODE:
             return ["—", "Windowed", "Borderless Windowed", "Fullscreen"]
         if key == VSYNC:
@@ -495,6 +495,36 @@ def setting_options_for_game(
             return ["—", "Off", "FSR Frame Gen", "DLSS Frame Gen"]
         if key == QUICK_PRESET:
             return ["—"]
+    if "007 first light" in name:
+        if key == SCREEN_MODE:
+            return ["—", "Windowed", "Borderless Fullscreen", "Exclusive Fullscreen"]
+        if key == FRAME_LIMIT:
+            return ["—", "Unlimited", "Half Refresh Rate"]
+        if key == DYNAMIC_RESOLUTION:
+            return ["—"]
+        if key == UPSCALING:
+            return ["—", "Off", "DLSS", "FSR", "XeSS"]
+        if key == UPSCALING_MODE:
+            glacier_modes = {
+                "DLSS": ["Quality", "Balanced", "Performance", "Ultra Performance", "DLAA"],
+                "FSR": ["Native AA", "Quality", "Balanced", "Performance", "Ultra Performance"],
+            }
+            return ["—", *glacier_modes.get(upscaling_method or "", [])]
+        if key == FRAME_GENERATION:
+            return ["—", "Off", "DLSS Frame Gen", "FSR Frame Gen"]
+        if key == QUICK_PRESET:
+            return ["—", "Minimum", "Low", "Medium", "High", "Ultra"]
+    if "crimson desert" in name:
+        if key == SCREEN_MODE:
+            return ["—", "Windowed", "Borderless Windowed", "Fullscreen"]
+        if key == UPSCALING:
+            return ["—", "Off", "XeSS", "FSR", "DLSS"]
+        if key == UPSCALING_MODE:
+            return ["—", "Quality", "Balanced", "Performance", "Ultra Performance"] if upscaling_method not in {None, "Off"} else ["—"]
+        if key == FRAME_GENERATION:
+            return ["—", "Off", "On"]
+        if key == QUICK_PRESET:
+            return ["—", "Minimum", "Low", "Medium", "High", "Ultra", "Max"]
     if name in {"dota 2", "dota2"}:
         if key in {DYNAMIC_RESOLUTION, UPSCALING, UPSCALING_MODE, FRAME_GENERATION, QUICK_PRESET}:
             return ["—"]
@@ -577,7 +607,9 @@ def is_setting_writable_for_game(game_name: str, key: str) -> bool:
         return False
     if "shadow of the tomb raider" in name and key in {DYNAMIC_RESOLUTION, FRAME_GENERATION, QUICK_PRESET}:
         return False
-    if "doom: the dark ages" in name and key == QUICK_PRESET:
+    if ("doom: the dark ages" in name or "indiana jones" in name) and key == QUICK_PRESET:
+        return False
+    if "007 first light" in name and key == DYNAMIC_RESOLUTION:
         return False
     if name in {"dota 2", "dota2"} and key in {DYNAMIC_RESOLUTION, UPSCALING, UPSCALING_MODE, FRAME_GENERATION, QUICK_PRESET}:
         return False
@@ -1449,8 +1481,8 @@ def _parse_registry_json(content: str, game_hint: str = "") -> Dict[str, Optiona
     is_ds2 = "death stranding" in game_hint
 
     # Resolution
-    fw = gfx.get("FullscreenWidth", gfx.get("WindowWidth"))
-    fh = gfx.get("FullscreenHeight", gfx.get("WindowHeight"))
+    fw = gfx.get("FullscreenWidth", gfx.get("ResolutionWidth", gfx.get("WindowWidth")))
+    fh = gfx.get("FullscreenHeight", gfx.get("ResolutionHeight", gfx.get("WindowHeight")))
     if fw is not None and fh is not None:
         r[RESOLUTION] = f"{fw}x{fh}"
 
@@ -1480,16 +1512,19 @@ def _parse_registry_json(content: str, game_hint: str = "") -> Dict[str, Optiona
     # Frame Limit
     drt = gfx.get("DynamicResolutionTargetFPS")
     fhr = gfx.get("ForceHalfRefreshRate")
+    vsi = gfx.get("VSyncInterval")
     if drt is not None:
         r[FRAME_LIMIT] = f"{drt} FPS" if drt > 0 else "Unlimited"
     elif fhr is not None:
         r[FRAME_LIMIT] = "Half Refresh Rate" if fhr else "Unlimited"
+    elif vsi is not None:
+        r[FRAME_LIMIT] = "Half Refresh Rate" if vsi == 2 else "Unlimited"
 
     # Dynamic Resolution
     if drt is not None:
         r[DYNAMIC_RESOLUTION] = f"On (Target: {drt} FPS)" if drt > 0 else "Off"
     else:
-        rm = gfx.get("ResolutionModifier")
+        rm = gfx.get("ResolutionModifier", gfx.get("SuperSampling"))
         if rm is not None:
             pct = rm / 10 if rm > 100 else rm
             r[DYNAMIC_RESOLUTION] = f"{pct:.0f}%" if pct != 100 else "Off (100%)"
@@ -1500,6 +1535,9 @@ def _parse_registry_json(content: str, game_hint: str = "") -> Dict[str, Optiona
     dlss = gfx.get("DLSS")
     xess = gfx.get("XESS")
     cas = gfx.get("CAS")
+    ssaa_method = gfx.get("SSAAMethod")
+    dlss_q = gfx.get("DLSSQuality")
+    fsr_res = gfx.get("FSRResolution")
     if um is not None:
         if is_ds2:
             # DS2's real option set per PCGamingWiki is DLSS4/FSR4/FSR3.1/
@@ -1521,6 +1559,19 @@ def _parse_registry_json(content: str, game_hint: str = "") -> Dict[str, Optiona
         q = quality_map.get(uq, f"Mode {uq}" if uq is not None else "") if uq is not None else ""
         r[UPSCALING] = m
         r[UPSCALING_MODE] = q if m != "Off" and q else "N/A"
+    elif ssaa_method is not None:
+        # Glacier 2 (007 First Light): SSAAMethod (0=Off, 1=DLSS, 2=FSR, 3=XeSS)
+        glacier_methods = {0: "Off", 1: "DLSS", 2: "FSR", 3: "XeSS"}
+        glacier_dlss_q = {0: "Quality", 1: "Balanced", 2: "Performance", 3: "Ultra Performance", 4: "DLAA"}
+        glacier_fsr_q = {0: "Native AA", 1: "Quality", 2: "Balanced", 3: "Performance", 4: "Ultra Performance"}
+        m = glacier_methods.get(ssaa_method, f"Method {ssaa_method}")
+        r[UPSCALING] = m
+        if m == "DLSS" and dlss_q is not None:
+            r[UPSCALING_MODE] = glacier_dlss_q.get(dlss_q, f"Mode {dlss_q}")
+        elif m == "FSR" and fsr_res is not None:
+            r[UPSCALING_MODE] = glacier_fsr_q.get(fsr_res, f"Mode {fsr_res}")
+        else:
+            r[UPSCALING_MODE] = "N/A"
     elif dlss is not None or xess is not None:
         xess_mode_map = {1: "Performance", 2: "Balanced", 3: "Quality", 4: "Ultra Quality"}
         dlss_mode_map = {1: "Performance", 2: "Balanced", 3: "Quality", 4: "Ultra Performance"}
@@ -1540,18 +1591,33 @@ def _parse_registry_json(content: str, game_hint: str = "") -> Dict[str, Optiona
     # Frame Generation
     fg = gfx.get("FrameGen")
     dlssg = gfx.get("DLSSG")
-    parts = []
-    if fg and fg != 0:
-        parts.append("Frame Gen: On")
-    if dlssg and dlssg != 0:
-        parts.append("DLSS-G: On")
-    if fg is None and dlssg is None:
-        r[FRAME_GENERATION] = "N/A"
+    dlss_fg = gfx.get("DLSSFrameGen")
+    fsr_fg = gfx.get("FSRFrameGen")
+    if dlss_fg is not None or fsr_fg is not None:
+        if fsr_fg and fsr_fg != 0:
+            r[FRAME_GENERATION] = "FSR Frame Gen"
+        elif dlss_fg and dlss_fg != 0:
+            r[FRAME_GENERATION] = "DLSS Frame Gen"
+        else:
+            r[FRAME_GENERATION] = "Off"
     else:
-        r[FRAME_GENERATION] = ", ".join(parts) if parts else "Off"
+        parts = []
+        if fg and fg != 0:
+            parts.append("Frame Gen: On")
+        if dlssg and dlssg != 0:
+            parts.append("DLSS-G: On")
+        if fg is None and dlssg is None:
+            r[FRAME_GENERATION] = "N/A"
+        else:
+            r[FRAME_GENERATION] = ", ".join(parts) if parts else "Off"
 
-    # Quick Preset — registry-based games have no known preset field
-    r[QUICK_PRESET] = "N/A"
+    # Quick Preset
+    qp = gfx.get("QualityProfile")
+    if qp is not None:
+        qp_map = {0: "Minimum", 1: "Low", 2: "Medium", 3: "High", 4: "Ultra"}
+        r[QUICK_PRESET] = qp_map.get(qp, f"Preset {qp}")
+    else:
+        r[QUICK_PRESET] = "N/A"
 
     return r
 
@@ -1793,6 +1859,67 @@ def _parse_doom_dark_ages(content: str) -> Dict[str, Optional[str]]:
     return r
 
 
+def _parse_crimson_desert_xml(content: str) -> Dict[str, Optional[str]]:
+    """Parse Crimson Desert BlackSpace Engine user_engine_option_save.xml."""
+    r = _empty_result()
+    try:
+        root = ET.fromstring(content)
+    except (ET.ParseError, ValueError):
+        return r
+
+    kv: Dict[str, str] = {}
+    for elem in root.iter():
+        for attr_k, attr_v in elem.attrib.items():
+            kv[f"{elem.tag}.{attr_k}"] = attr_v
+            kv[attr_k] = attr_v
+        opt_id = elem.get("id") or elem.get("name")
+        opt_val = elem.get("value")
+        if opt_id is not None and opt_val is not None:
+            kv[opt_id] = opt_val
+
+    w = kv.get("ResolutionWidth") or kv.get("width")
+    h = kv.get("ResolutionHeight") or kv.get("height")
+    if w and h:
+        r[RESOLUTION] = f"{w}x{h}"
+
+    sm = kv.get("ScreenMode") or kv.get("screenMode") or kv.get("windowMode")
+    if sm is not None:
+        sm_map = {"0": "Windowed", "1": "Borderless Windowed", "2": "Fullscreen", "Windowed": "Windowed", "Borderless Windowed": "Borderless Windowed", "Fullscreen": "Fullscreen"}
+        r[SCREEN_MODE] = sm_map.get(sm, sm)
+
+    vs = kv.get("VSync") or kv.get("vsync")
+    if vs is not None:
+        r[VSYNC] = "On" if vs.lower() in {"1", "true", "on"} else "Off"
+
+    fl = kv.get("FrameLimit") or kv.get("frameLimit")
+    if fl is not None:
+        try:
+            v = float(fl)
+            r[FRAME_LIMIT] = "Unlimited" if v <= 0 else f"{v:.0f} FPS"
+        except ValueError:
+            r[FRAME_LIMIT] = fl
+    else:
+        r[FRAME_LIMIT] = "N/A"
+
+    dr = kv.get("DynamicResolution") or kv.get("dynamicResolution")
+    r[DYNAMIC_RESOLUTION] = ("On" if dr.lower() in {"1", "true", "on"} else "Off") if dr is not None else "N/A"
+
+    up = kv.get("Upscaling") or kv.get("upscaler")
+    up_m = kv.get("UpscalingMode") or kv.get("upscaleQuality")
+    if up is not None:
+        r[UPSCALING] = up
+        r[UPSCALING_MODE] = up_m if (up != "Off" and up_m) else "N/A"
+
+    fg = kv.get("FrameGeneration") or kv.get("frameGen")
+    if fg is not None:
+        r[FRAME_GENERATION] = "On" if fg.lower() in {"1", "true", "on"} else "Off"
+
+    qp = kv.get("QuickPreset") or kv.get("preset") or kv.get("GraphicPreset")
+    if qp is not None:
+        r[QUICK_PRESET] = qp
+    return r
+
+
 # ── Main dispatcher ─────────────────────────────────────────────────
 
 def extract_key_settings(
@@ -1879,6 +2006,12 @@ def extract_key_settings(
 
     if "doom: the dark ages" in name_lower:
         return _parse_doom_dark_ages(_content_for("DOOMTheDarkAgesConfig.local"))
+
+    if "indiana jones" in name_lower:
+        return _parse_doom_dark_ages(_content_for("TheGreatCircleConfig.local"))
+
+    if "crimson desert" in name_lower:
+        return _parse_crimson_desert_xml(_content_for("user_engine_option_save.xml"))
 
     if "grand theft auto v enhanced" in name_lower:
         return _parse_gta_enhanced_xml(_content_for("settings.xml"))

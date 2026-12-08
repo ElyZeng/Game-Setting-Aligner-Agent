@@ -1,0 +1,49 @@
+{
+  "id": "crimson-desert",
+  "match": {
+    "names": ["Crimson Desert", "Crimson Desert Enhanced"],
+    "steam_appid": 3321460
+  },
+  "engine": "blackspace",
+  "files": {
+    "main": { "path": "user_engine_option_save.xml", "codec": "xml_attr" }
+  },
+  "settings": {
+    "resolution": { "file": "main" },
+    "screen_mode": { "file": "main" },
+    "vsync": { "file": "main" },
+    "frame_limit": { "file": "main" },
+    "dynamic_resolution": { "file": "main" },
+    "upscaling": { "file": "main" },
+    "upscaling_mode": { "file": "main" },
+    "frame_generation": { "file": "main" },
+    "quick_preset": { "file": "main" }
+  },
+  "parser_fn": "crimson_desert_parse",
+  "writer_fn": "crimson_desert_write",
+  "write_detail": "Crimson Desert settings written",
+  "parse_mode": "single_file",
+  "_parser_fn_note": "Pearl Abyss BlackSpace Engine XML config (%LOCALAPPDATA%\\Pearl Abyss\\CD\\save\\user_engine_option_save.xml) parsed and written via _parse_crimson_desert_xml / _write_crimson_desert_xml.",
+  "constraints": [],
+  "readback_aliases": {},
+  "fingerprint_scope": ["main"],
+  "required_keys": {},
+  "version_policy": "exact",
+  "verified": [],
+  "_verified_note": "Offline unit tests verified; .9 Steam account (gfxtesttw) does not hold a license for AppID 3321460 ('無授權'), so verified[] is left empty until a licensed machine captures the live build version and fingerprint.",
+  "anticheat": {
+    "detected": [],
+    "review": "n/a",
+    "basis": "Single-player action-adventure title; no anti-cheat documented on PCGamingWiki.",
+    "scope": [
+      "resolution",
+      "screen_mode",
+      "vsync",
+      "upscaling",
+      "upscaling_mode",
+      "frame_generation",
+      "quick_preset"
+    ]
+  },
+  "process_ignore": []
+}

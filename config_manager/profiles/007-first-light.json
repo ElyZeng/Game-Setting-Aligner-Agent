@@ -1,0 +1,71 @@
+{
+  "id": "007-first-light",
+  "match": {
+    "names": ["007 First Light", "007 First Light Free Starter Pack"],
+    "steam_appid": 3768760
+  },
+  "engine": "glacier2",
+  "files": {
+    "main": { "path": "HKEY_CURRENT_USER\\Software\\IO Interactive\\007 First Light", "codec": "registry" }
+  },
+  "settings": {
+    "resolution": { "file": "main" },
+    "screen_mode": { "file": "main" },
+    "vsync": { "file": "main" },
+    "frame_limit": { "file": "main" },
+    "dynamic_resolution": { "file": "main" },
+    "upscaling": { "file": "main" },
+    "upscaling_mode": { "file": "main" },
+    "frame_generation": { "file": "main" },
+    "quick_preset": { "file": "main" }
+  },
+  "parser_fn": "registry_parse",
+  "parse_mode": "multi_file",
+  "_parser_fn_note": "IO Interactive Glacier 2 Registry-backed profile (HKCU\\Software\\IO Interactive\\007 First Light). Extracted exact Registry value names from 007FirstLight.exe (v1.3.2.0): ResolutionWidth, ResolutionHeight, WindowWidth, WindowHeight, Fullscreen, ExclusiveFullscreen, VSync, VSyncInterval (1=Full, 2=Half Refresh Rate), SuperSampling, SSAAMethod (0=Off, 1=DLSS, 2=FSR, 3=XeSS), DLSSQuality, FSRResolution, DLSSFrameGen, FSRFrameGen, and QualityProfile (0=Minimum, 1=Low, 2=Medium, 3=High, 4=Ultra). Intentionally omits writer_fn so write_settings() routes through the registry_json branch (which invokes _write_registry_json + registry_io.diff_changes / registry_io.write_changes, same pattern as Shadow of the Tomb Raider).",
+  "constraints": [],
+  "readback_aliases": {},
+  "fingerprint_scope": ["main"],
+  "required_keys": {
+    "main": [
+      "ResolutionWidth",
+      "ResolutionHeight",
+      "Fullscreen",
+      "VSync"
+    ]
+  },
+  "version_policy": "exact",
+  "verified": [
+    {
+      "platform": "Steam",
+      "version": "1.3.2.0",
+      "fingerprint": "cc07bfae5a3be9852908628a402571816e6d4faa0e3fbd4cce90b24eede2f709",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "upscaling": "L2",
+        "upscaling_mode": "L2",
+        "frame_generation": "L2",
+        "quick_preset": "L3"
+      }
+    }
+  ],
+  "_verified_note": "Live-verified on .9 (2026-12-08, Steam App ID 3768760 / 5283790, exe ProductVersion 1.3.2.0, fingerprint cc07bfae5a3be9852908628a402571816e6d4faa0e3fbd4cce90b24eede2f709). Passed 22/22 Round A cases + restore_pristine_backup check; Round B live launch confirmed 1600x900 Windowed rect (312,149)-(1928,1088) and persistence of resolution, screen_mode, vsync, frame_limit, and quick_preset (L3), while upscaling/upscaling_mode/frame_generation are reset by the engine when QualityProfile is non-Custom or vendor-gated (L2).",
+  "anticheat": {
+    "detected": [],
+    "review": "n/a",
+    "basis": "Scanned live install on .9 (D:\\SteamLibrary\\steamapps\\common\\007 First Light) on 2026-12-08 via detect_anticheat(): no anti-cheat components present. Single-player Glacier 2 title.",
+    "scope": [
+      "resolution",
+      "screen_mode",
+      "vsync",
+      "frame_limit",
+      "upscaling",
+      "upscaling_mode",
+      "frame_generation",
+      "quick_preset"
+    ]
+  },
+  "process_ignore": []
+}

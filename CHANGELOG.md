@@ -1,5 +1,12 @@
 # Changelog
 
+# Unreleased (feature/indiana-jones-007-crimson-desert-support)
+
+### Added
+- **007 First Light** (`config_manager/profiles/007-first-light.json`): new Glacier 2 Registry-backed profile (`HKCU\Software\IO Interactive\007 First Light`), extending `_parse_registry_json` and `_write_registry_json` to support `ResolutionWidth/Height`, `VSyncInterval` (`Unlimited` / `Half Refresh Rate`), `SuperSampling`, `SSAAMethod` (`Off`/`DLSS`/`FSR`/`XeSS`), `DLSSQuality`, `FSRResolution`, `DLSSFrameGen`/`FSRFrameGen`, and `QualityProfile` (`Minimum`/`Low`/`Medium`/`High`/`Ultra`). Installed and live-verified on `.9` (exe version `1.3.2.0`, fingerprint `cc07bfae...`): 22/22 Round A cases PASS + Round B live launch/window-size/persistence check (`L3` for resolution/screen_mode/vsync/frame_limit/quick_preset, `L2` for upscaling/upscaling_mode/frame_generation).
+- **Indiana Jones and the Great Circle** (`config_manager/profiles/indiana-jones-and-the-great-circle.json`): new Motor / idTech profile for `%USERPROFILE%\Saved Games\MachineGames\TheGreatCircle\base\TheGreatCircleConfig.local` (matching both `"Indiana Jones and the Great Circle"` and `"Indiana Jones and The Great Circle"`), reusing idTech `.local` cvar parser/writer (`doom_dark_ages_parse`/`doom_dark_ages_write`) + unit tests.
+- **Crimson Desert** (`config_manager/profiles/crimson-desert.json`): new BlackSpace Engine XML profile for `%LOCALAPPDATA%\Pearl Abyss\CD\save\user_engine_option_save.xml` (`_parse_crimson_desert_xml`/`_write_crimson_desert_xml`) + unit tests.
+
 # Unreleased (feature/hogwarts-sottr-expedition33-support)
 
 ### Added

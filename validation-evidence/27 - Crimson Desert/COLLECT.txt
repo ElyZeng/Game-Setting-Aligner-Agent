@@ -1,0 +1,10 @@
+Game: Crimson Desert
+Platform: Steam
+Issue: TBD
+Phase: Stage 1-3 & 5 DONE (Profile + Parser/Writer + Wiki Cache + Offline Unit Tests PASS, 2026-12-08). Live Round A/B blocked on .9 by missing Steam license for AppID 3321460 ('無授權').
+
+Stage 1-5 (Discovery + Profile/Parser/Writer + Unit Tests) - DONE (2026-12-08)
+- Steam App ID: 3321460 ('Crimson Desert' / 'Crimson Desert Enhanced').
+- PCGamingWiki config path added to cache/wiki_cache.json: {{p|localappdata}}/Pearl Abyss/CD/save/user_engine_option_save.xml (%LOCALAPPDATA%\Pearl Abyss\CD\save\user_engine_option_save.xml).
+- Implemented _parse_crimson_desert_xml and _write_crimson_desert_xml for BlackSpace Engine's user_engine_option_save.xml, registered crimson_desert_parse / crimson_desert_write, and added config_manager/profiles/crimson-desert.json (matching both 'Crimson Desert' and 'Crimson Desert Enhanced').
+- Verified read/write round-tripping in tests/test_profile_remaining3.py.
