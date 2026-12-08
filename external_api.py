@@ -178,6 +178,12 @@ class GameTunerAPIHandler(BaseHTTPRequestHandler):
         try:
             path = urlparse(self.path).path
             if path in WRITE_ENDPOINTS and not self._token_ok():
+                try:
+                    length = int(self.headers.get("Content-Length", "0") or 0)
+                    if 0 < length <= 65536:
+                        self.rfile.read(length)
+                except (ValueError, OSError):
+                    pass
                 self._send_json({"error": "token_required", "header": TOKEN_HEADER}, status=401)
                 return
             data = self._read_json_body()

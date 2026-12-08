@@ -131,6 +131,9 @@ def test_later_scan_prompts_only_for_new_uncached_game(monkeypatch):
 
     assert app._offer_wiki_download([installed]) is None
     assert app._offer_wiki_download([installed, new_game]) is True
+    assert app._wiki_client.decisions == [("Newly Installed Game", "accepted")]
+    assert len(prompts) == 1
+    assert "Newly Installed Game" in prompts[0][1]
 
 
 def test_global_quick_preset_options_exposed_and_unmapped_games_reported(monkeypatch):
@@ -212,10 +215,6 @@ def test_global_quick_preset_options_exposed_and_unmapped_games_reported(monkeyp
     assert len(info_messages) == 1
     assert "Black Myth: Wukong" in info_messages[0][1]
 
-
-    assert app._wiki_client.decisions == [("Newly Installed Game", "accepted")]
-    assert len(prompts) == 1
-    assert "Newly Installed Game" in prompts[0][1]
 
 
 def test_declined_new_game_is_not_prompted_on_next_refresh(monkeypatch):
