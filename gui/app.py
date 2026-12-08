@@ -9,6 +9,7 @@ from __future__ import annotations
 import concurrent.futures
 import os
 import threading
+from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import Any, Dict, List, Optional
 
@@ -1157,7 +1158,51 @@ class App:
             self._verification_registry.grant_game_consent(
                 row.game_name, row.platform, game_version, status=str(row.verification.get("status", "")),
             )
-        return backup_and_write(
+
+        # For GTA V Enhanced, _write_gta_enhanced_xml requires quick_preset, resolution,
+        # screen_mode, upscaling/upscaling_mode, and frame_generation to be applied as
+        # separate atomic writes, and refuses no-op writes.
+        if "grand theft auto v enhanced" in row.game_name.casefold():
+            cur = row._key_settings or {}
+            filtered = {k: v for k, v in changes.items() if cur.get(k) != v}
+            if not filtered:
+                path_str = str(row._config_dicts[0].get("expanded_path", "")) if row._config_dicts else ""
+                return [{"path": path_str, "status": "ok", "detail": "GTA V Enhanced settings already match target"}]
+            batches: List[Dict[str, str]] = []
+            if UPSCALING in filtered or UPSCALING_MODE in filtered:
+                b = {}
+                if UPSCALING in filtered:
+                    b[UPSCALING] = filtered[UPSCALING]
+                if UPSCALING_MODE in filtered:
+                    b[UPSCALING_MODE] = filtered[UPSCALING_MODE]
+                batches.append(b)
+            for single_key in (FRAME_GENERATION, QUICK_PRESET, RESOLUTION, SCREEN_MODE):
+                if single_key in filtered:
+                    batches.append({single_key: filtered[single_key]})
+            rem = {k: v for k, v in filtered.items() if k in ("vsync", "frame_limit")}
+            if rem:
+                batches.append(rem)
+            last_res: List[Dict[str, Any]] = []
+            for batch in batches:
+                last_res = backup_and_write(
+                    row.game_name,
+                    row.platform,
+                    game_version,
+                    row._config_dicts,
+                    batch,
+                    write_settings,
+                    self._verification_registry,
+                    install_path=row.install_path or None,
+                )
+                for cfg in row._config_dicts:
+                    ep = cfg.get("expanded_path")
+                    if cfg.get("found") and ep and os.path.isfile(ep):
+                        updated_file = _try_read_file(ep)
+                        if updated_file.get("found"):
+                            cfg["content"] = updated_file["content"]
+            return last_res
+
+        res = backup_and_write(
             row.game_name,
             row.platform,
             game_version,
@@ -1167,6 +1212,16 @@ class App:
             self._verification_registry,
             install_path=row.install_path or None,
         )
+        for cfg in row._config_dicts:
+            if cfg.get("type") == "registry" and cfg.get("registry_path"):
+                updated_reg = _read_registry_key(cfg["registry_path"])
+                if updated_reg.get("found"):
+                    cfg["content"] = updated_reg["content"]
+            elif cfg.get("found") and cfg.get("expanded_path") and os.path.isfile(cfg["expanded_path"]):
+                updated_file = _try_read_file(cfg["expanded_path"])
+                if updated_file.get("found"):
+                    cfg["content"] = updated_file["content"]
+        return res
 
     def _restore_original(self, row: GameRow) -> Dict[str, Any]:
         return restore_pristine_backup(

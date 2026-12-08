@@ -1277,7 +1277,7 @@ def _write_gta_enhanced_preset_xml(content: str, root: ET.Element, preset: str) 
     sampling = root.find("./graphics/SamplingMode")
     frame_generation = root.find("./graphics/FrameGenType")
     if (
-        scaling is None or scaling.get("value") != "1"
+        scaling is None or scaling.get("value") not in ("0", "1", "2", "3")
         or sampling is None or sampling.get("value") != "8"
         or frame_generation is None or frame_generation.get("value") != "0"
     ):

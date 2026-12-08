@@ -58,7 +58,12 @@ class ConfigPackage:
             from .verification import app_data_dir  # local import: avoids a cycle
 
             root = app_data_dir() / "backups" / "imports"
-        folder = Path(root) / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        folder = Path(root) / stamp
+        suffix = 1
+        while folder.exists():
+            folder = Path(root) / f"{stamp}-{suffix}"
+            suffix += 1
         folder.mkdir(parents=True, exist_ok=False)
         entries = []
         for index, path in enumerate(existing):

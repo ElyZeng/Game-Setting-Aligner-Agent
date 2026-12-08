@@ -435,20 +435,24 @@ class PCGamingWikiClient:
 
     def _load_cache(self) -> None:
         """Load the offline wiki cache from disk if available."""
-        paths = [self._cache_path]
-        if self._cache_path == _CACHE_FILE and _BUNDLED_CACHE_FILE != _CACHE_FILE:
-            paths.append(_BUNDLED_CACHE_FILE)
-        for path in paths:
-            if not os.path.isfile(path):
-                continue
+        if os.path.isfile(self._cache_path):
             try:
-                with open(path, "r", encoding="utf-8") as f:
+                with open(self._cache_path, "r", encoding="utf-8") as f:
                     loaded = json.load(f)
                 if isinstance(loaded, dict):
                     self._cache = loaded
-                    return
             except (json.JSONDecodeError, OSError):
-                continue
+                pass
+        if self._cache_path == _CACHE_FILE and _BUNDLED_CACHE_FILE != _CACHE_FILE and os.path.isfile(_BUNDLED_CACHE_FILE):
+            try:
+                with open(_BUNDLED_CACHE_FILE, "r", encoding="utf-8") as f:
+                    bundled = json.load(f)
+                if isinstance(bundled, dict):
+                    for k, v in bundled.items():
+                        if k not in self._cache or (isinstance(v, dict) and v.get("raw_paths")):
+                            self._cache[k] = v
+            except (json.JSONDecodeError, OSError):
+                pass
 
     def _load_download_decisions(self) -> None:
         """Load per-game download decisions from durable user storage."""
