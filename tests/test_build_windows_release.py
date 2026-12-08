@@ -20,7 +20,7 @@ def test_build_wires_product_name_to_pyinstaller_and_archive(tmp_path, monkeypat
         archives.append((base_name, archive_format, root_dir, base_dir))
         Path(f"{base_name}.zip").write_bytes(b"release")
 
-    def prepare_rules(output, _rules_dir, _rules_release):
+    def prepare_rules(output, _rules_dir, _rules_release, *_args):
         (output / "verified-games.json").write_text("{}", encoding="utf-8")
         (output / "verified-games.json.sha256").write_text("checksum", encoding="ascii")
 
@@ -36,6 +36,14 @@ def test_build_wires_product_name_to_pyinstaller_and_archive(tmp_path, monkeypat
     ))
 
     assert commands[1][commands[1].index("--name") + 1] == PRODUCT_NAME
+    assert "config_manager/profiles;config_manager/profiles" in commands[1]
     assert archives[0][0] == str(tmp_path / ARCHIVE_NAME)
     assert archives[0][3] == PRODUCT_NAME
     assert (tmp_path / f"{ARCHIVE_NAME}.zip.sha256").is_file()
+
+
+def test_synthesize_rules_from_profiles_creates_valid_manifest(tmp_path):
+    release_builder.synthesize_rules_from_profiles(tmp_path, "1.0.0")
+    release_builder.validate_manifest(tmp_path)
+    assert (tmp_path / "verified-games.json").is_file()
+    assert (tmp_path / "verified-games.json.sha256").is_file()
