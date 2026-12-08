@@ -250,12 +250,15 @@ def _hogwarts_saved_user_options_sidecar(config_files: Any, settings: Dict[str, 
 
 
 def _sf6_parse(content: str) -> Dict[str, Optional[str]]:
-    """Read-only: no _write_sf6 function exists anywhere in the codebase,
-    by design. See street-fighter-6.json's _parser_fn_note.
-    """
     from .settings_parser import _parse_sf6
 
     return _parse_sf6(content)
+
+
+def _sf6_write(content: str, settings: Dict[str, Optional[str]]) -> str:
+    from .settings_writer import _write_sf6_ini
+
+    return _write_sf6_ini(content, settings)
 
 
 def _registry_parse(config_files: Any) -> Dict[str, Optional[str]]:
@@ -342,6 +345,7 @@ def register_all() -> None:
     _registry.register("writer_fn", "hogwarts_legacy_write", _hogwarts_legacy_write)
     _registry.register("write_side_effect_fn", "hogwarts_saved_user_options_sidecar", _hogwarts_saved_user_options_sidecar)
     _registry.register("parser_fn", "sf6_parse", _sf6_parse)
+    _registry.register("writer_fn", "sf6_write", _sf6_write)
     _registry.register("parser_fn", "registry_parse", _registry_parse)
     _registry.register("writer_fn", "registry_write", _registry_write)
     _registry.register("parser_fn", "death_stranding_2_registry_parse", _death_stranding_2_registry_parse)

@@ -81,7 +81,7 @@ def test_load_all_real_profiles_succeeds():
     assert sf6_profile.matches("Street Fighter 6")
     assert not sf6_profile.matches("Street Fighter V")
     assert sf6_profile.parser_fn == "sf6_parse"
-    assert sf6_profile.writer_fn is None
+    assert sf6_profile.writer_fn == "sf6_write"
 
     assert "horizon-zero-dawn-remastered" in profiles
     hzd_profile = profiles["horizon-zero-dawn-remastered"]

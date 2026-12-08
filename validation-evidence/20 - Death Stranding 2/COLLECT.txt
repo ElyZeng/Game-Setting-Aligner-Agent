@@ -168,6 +168,12 @@ open mismatches; blast-radius checked against HZD/SotTR first
   values and other UpscaleQuality values remain genuinely unknown; the round 3 Apply-button write
   round-trip gap is unchanged.
 
+Stage 5-6 (Registry Write Support + Round A & Round B Live Validation on .9) - DONE (2026-12-08)
+- Extended _write_registry_json to support DS2's "PICO": 1 / "Dynamic": 3, Dynamic Resolution target FPS strings ("On (Target: N FPS)"), and FrameGen without clobbering DLSSG.
+- Added verified[] entry (platform="Steam", version="1.10.89.0", fingerprint="aba50dc2d8b1064971aafd0b05b6c36767db0e9453e828b8b408cd827980851f", L3 across resolution, screen_mode, vsync, frame_limit, dynamic_resolution, upscaling, upscaling_mode, frame_generation) to config_manager/profiles/death-stranding-2.json.
+- Round A on .9: 23/23 guarded backup_and_write -> read-back -> snapshot restore cases passed across all 8 writable settings.
+- Round B on .9: wrote resolution=1600x900, screen_mode=Windowed, vsync=Off, frame_limit=120 FPS, dynamic_resolution=On (Target: 120 FPS), upscaling=PICO, upscaling_mode=Dynamic, frame_generation=Frame Gen: On -> launched DS2 (App ID 3280350) -> confirmed window hwnd=1377254 rect=(567,318)-(1353,761) and 100% persistence of all 8 settings after closing DS2 -> restored baseline Registry snapshot with zero diff.
+
 中文指示
 1. 在 environment.txt 記錄精確 Steam Title、App ID、Version 與 Install Location；遮蔽 Username。
 2. 已確認實機已安裝但從未啟動過：PCGamingWiki 記載的 Documents\...\ 設定檔與 HKCU\SOFTWARE\KOJIMA PRODUCTIONS\... 登錄機碼目前都不存在，需先完整啟動一次遊戲、進入 Graphics/Video 設定並儲存後才會產生，之後才能核對真實欄位。

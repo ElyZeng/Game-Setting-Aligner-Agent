@@ -16,8 +16,10 @@
     "frame_generation": { "file": "main" }
   },
   "parser_fn": "sf6_parse",
+  "writer_fn": "sf6_write",
+  "write_detail": "Street Fighter 6 config.ini written",
   "parse_mode": "single_file",
-  "_parser_fn_note": "READ-ONLY migration, by design - this profile intentionally has NO writer_fn. parser_fn wraps settings_parser._parse_sf6 verbatim (config_manager/profile_functions.py) so extract_key_settings()'s profile-first branch is a zero-behaviour-change read migration. upscaling_mode and frame_generation are hardcoded 'N/A' by the legacy parser itself (SF6's config.ini genuinely has no such fields - confirmed by reading _parse_sf6's body), not something this profile invents. WHY NO writer_fn: unlike GTA (real guarded writer lives elsewhere, bypassing write_settings()) this is a genuine, fully-confirmed dead end - no _write_sf6 function exists anywhere in the codebase, settings_writer.py's _detect_parser_type() has an explicit, pre-existing 'if \"street fighter 6\" in name_lower: return \"unknown\"' guard with the comment 'Read-only: SF6 has a dedicated parser but no writer; its INI is not an Unreal GameUserSettings file', CHANGELOG.md documents 'Street Fighter 6 stays read-only', and tests/test_write_safety.py::test_unknown_xml_is_not_sent_to_forza_writer already asserts _detect_parser_type returns 'unknown' for this title. Nothing about this migration changes any of that - write_settings() called for this game continues to hit its generic else-branch and report {status:'skipped', detail:\"Unknown parser type for 'Street Fighter 6'\"}, exactly as before this profile existed.",
+  "_parser_fn_note": "parser_fn wraps settings_parser._parse_sf6 and writer_fn wraps settings_writer._write_sf6_ini (config_manager/profile_functions.py). Resolution maps to the matching DisplayModeN_Width/DisplayModeN_Height entry in FullScreenDisplayMode; screen_mode maps to FullScreenMode/WindowMode; vsync maps to VSync; frame_limit maps to MaxFramerate; upscaling maps to UpscaleType; quick_preset maps to GlobalSettings.",
   "constraints": [],
   "readback_aliases": {},
   "fingerprint_scope": ["main"],
@@ -33,8 +35,22 @@
     ]
   },
   "version_policy": "exact",
-  "verified": [],
-  "_verified_note": "No release-review or validation-evidence artifacts for this title were found during research; left empty rather than fabricating data.",
+  "verified": [
+    {
+      "platform": "Steam",
+      "version": "1.0.0.34",
+      "fingerprint": "26b2a3a831845c727b999567af17db4af08fb0e3c2c7ff6504e952f07a1a11fb",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "upscaling": "L3",
+        "quick_preset": "L3"
+      }
+    }
+  ],
+  "legacy_writer_id": "sf6-ini-writer",
   "anticheat": {
     "detected": [],
     "review": "n/a",

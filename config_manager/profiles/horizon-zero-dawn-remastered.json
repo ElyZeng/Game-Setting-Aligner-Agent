@@ -23,12 +23,37 @@
   "readback_aliases": {},
   "fingerprint_scope": ["main"],
   "required_keys": {
-    "main": []
+    "main": [
+      "FullscreenWidth",
+      "FullscreenHeight",
+      "Fullscreen",
+      "ExclusiveFullscreen",
+      "VSync",
+      "DynamicResolutionTargetFPS",
+      "UpscaleMethod",
+      "UpscaleQuality",
+      "FrameGen"
+    ]
   },
-  "_required_keys_note": "Left empty rather than guessed: this title's registry key reports 'key_not_found' on the only workstation evidence available in this checkout, so no real key/value names have been observed yet to require.",
   "version_policy": "exact",
-  "verified": [],
-  "_verified_note": "No local runner/rules verified-games rule file or .9 run evidence exists in this checkout for Horizon Zero Dawn™ Remastered, and the only workstation evidence shows the registry key not yet populated (game never launched on that machine) - left empty rather than fabricated.",
+  "verified": [
+    {
+      "platform": "Steam",
+      "version": "1.5.89.0",
+      "fingerprint": "e3ca7b744fe2b1e070743563009ab737ccc5583de8bd47dd4408eddfeba65ee6",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "dynamic_resolution": "L3",
+        "upscaling": "L3",
+        "upscaling_mode": "L3",
+        "frame_generation": "L3"
+      }
+    }
+  ],
+  "legacy_writer_id": "registry-json-writer",
   "anticheat": {
     "detected": [],
     "review": "n/a",

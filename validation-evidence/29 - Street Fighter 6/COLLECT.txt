@@ -1,0 +1,20 @@
+Game: Street Fighter 6
+Platform: Steam
+Issue: TBD
+Phase: COMPLETE (2026-12-08). Implemented _write_sf6_ini / sf6_write and verified on .9 (Steam App ID 1364780, exe version 1.0.0.34, config.ini fingerprint 26b2a3a831845c727b999567af17db4af08fb0e3c2c7ff6504e952f07a1a11fb). Passed 26/26 Round A cases + Round B Live Launch/Window-Rect/Persistence check on .9 (L3 write_verified across all 6 writable settings).
+
+Stage 1-5 (Writer Implementation + Profile Update) - DONE (2026-12-08)
+- Implemented _write_sf6_ini in config_manager/settings_writer.py and registered sf6_write in config_manager/profile_functions.py:
+  - resolution -> matches DisplayModeN_Width / DisplayModeN_Height in [Render/Display] and sets FullScreenDisplayMode=N (or updates active DisplayMode dimensions when not in table).
+  - screen_mode -> FullScreenMode=true/false + WindowMode=Normal/Borderless.
+  - vsync -> VSync=True/False.
+  - frame_limit -> MaxFramerate (30/60/120 or 0 for Unlimited).
+  - upscaling -> UpscaleType (None/FSR/XeSS/DLSS).
+  - quick_preset -> GlobalSettings (Lowest/Low/Normal/High/Highest/Custom).
+- Updated config_manager/profiles/street-fighter-6.json with writer_fn="sf6_write" and verified[] (L3 across resolution, screen_mode, vsync, frame_limit, upscaling, quick_preset).
+
+Stage 6 (Round A + Round B Live Validation on .9) - DONE (2026-12-08)
+- Round A: 26/26 guarded backup_and_write -> read-back -> restore_pristine_backup cases passed across all 6 writable settings, restoring config.ini byte-exact (sha256 08f6f63c86559475863121ab2e7a0e35f312c11bbb377738f115fb1bcf392c76).
+- Round B:
+  1. Wrote resolution=1920x1080, screen_mode=Borderless Windowed, vsync=Off, frame_limit=120 FPS, upscaling=FSR, quick_preset=High -> launched StreetFighter6.exe -> confirmed window rect=(0,0)-(1936,1119) (1920x1080 client area).
+  2. Wrote resolution=1280x720, screen_mode=Windowed, vsync=Off, frame_limit=120 FPS, upscaling=FSR, quick_preset=High -> launched StreetFighter6.exe -> confirmed 100% persistence of all 6 settings after closing -> restored pristine backup byte-exact.

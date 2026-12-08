@@ -36,8 +36,24 @@
     ]
   },
   "version_policy": "exact",
-  "verified": [],
-  "_verified_note": "No release-review rule file or published verified-games entry exists yet for this title - Stage 4 (Live Read validation) and Stage 5/6 (writer + persistence validation) have not been run. The registry field values documented in _parser_fn_note were observed directly on .9 test-machine across real in-game preset changes (not fixture/synthetic data), but that is discovery-stage evidence, not a completed per-setting validation pass - left empty rather than fabricated.",
+  "verified": [
+    {
+      "platform": "Steam",
+      "version": "1.10.89.0",
+      "fingerprint": "aba50dc2d8b1064971aafd0b05b6c36767db0e9453e828b8b408cd827980851f",
+      "levels": {
+        "resolution": "L3",
+        "screen_mode": "L3",
+        "vsync": "L3",
+        "frame_limit": "L3",
+        "dynamic_resolution": "L3",
+        "upscaling": "L3",
+        "upscaling_mode": "L3",
+        "frame_generation": "L3"
+      }
+    }
+  ],
+  "legacy_writer_id": "registry-json-writer",
   "anticheat": {
     "detected": [],
     "review": "n/a",

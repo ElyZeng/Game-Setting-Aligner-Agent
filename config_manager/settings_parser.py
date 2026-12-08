@@ -407,8 +407,12 @@ def setting_options_for_game(
                 return ["—", "Low", "Medium", "High", "Very High", "Cinematic"]
             return ["—", "Custom", "Low", "Medium", "High", "Very High", "Cinematic"]
     if "street fighter" in name or "streetfighter" in name:
-        if key == UPSCALING_MODE:
+        if key in {DYNAMIC_RESOLUTION, UPSCALING_MODE, FRAME_GENERATION}:
             return ["—"]
+        if key == UPSCALING:
+            return ["—", "Off", "FSR", "XeSS", "DLSS"]
+        if key == QUICK_PRESET:
+            return ["—", "Lowest", "Low", "Normal", "High", "Highest", "Custom"]
     if "counter-strike" in name or "cs2" in name:
         if key == UPSCALING:
             return ["—", "Off", "FSR"]
@@ -424,10 +428,16 @@ def setting_options_for_game(
             # rather than changing the generic list so unrelated games aren't
             # offered options they can't actually produce.
             return ["—", "Fullscreen", "Borderless Windowed", "Borderless Fullscreen", "Windowed", "Exclusive Fullscreen"]
+        if key == DYNAMIC_RESOLUTION:
+            return ["—", "Off", "On (Target: 30 FPS)", "On (Target: 60 FPS)", "On (Target: 120 FPS)"]
         if key == UPSCALING:
             return ["—", "Off", "DLSS", "FSR", "CAS", "XeSS"]
         if key == UPSCALING_MODE:
             return ["—", "Ultra Performance", "Performance", "Balanced", "Quality", "Ultra Quality"] if upscaling_method not in {None, "Off"} else ["—"]
+        if key == FRAME_GENERATION:
+            return ["—", "Off", "Frame Gen: On"]
+        if key == QUICK_PRESET:
+            return ["—"]
     if "shadow of the tomb raider" in name:
         if key == SCREEN_MODE:
             return ["—", "Windowed", "Borderless Fullscreen", "Exclusive Fullscreen"]
@@ -537,6 +547,8 @@ def setting_options_for_game(
             # Fullscreen" is kept as an option too even though that raw state
             # was never live-confirmed for this title.
             return ["—", "Fullscreen", "Borderless Windowed", "Windowed", "Exclusive Fullscreen"]
+        if key == DYNAMIC_RESOLUTION:
+            return ["—", "Off", "On (Target: 30 FPS)", "On (Target: 60 FPS)", "On (Target: 120 FPS)"]
         if key == UPSCALING:
             # Only "PICO" (UpscaleMethod=1) has been live-confirmed so far;
             # DS2's other real options per PCGamingWiki are DLSS4/FSR4/
@@ -545,6 +557,10 @@ def setting_options_for_game(
             return ["—", "PICO"]
         if key == UPSCALING_MODE:
             return ["—", "Dynamic"] if upscaling_method == "PICO" else ["—"]
+        if key == FRAME_GENERATION:
+            return ["—", "Off", "Frame Gen: On"]
+        if key == QUICK_PRESET:
+            return ["—"]
     if "f1" in name and "25" in name:
         if key == UPSCALING_MODE:
             modes = {
@@ -610,6 +626,10 @@ def is_setting_writable_for_game(game_name: str, key: str) -> bool:
     if ("doom: the dark ages" in name or "indiana jones" in name) and key == QUICK_PRESET:
         return False
     if "007 first light" in name and key == DYNAMIC_RESOLUTION:
+        return False
+    if ("street fighter" in name or "streetfighter" in name) and key in {DYNAMIC_RESOLUTION, UPSCALING_MODE, FRAME_GENERATION}:
+        return False
+    if ("horizon zero dawn" in name or "death stranding 2" in name) and key == QUICK_PRESET:
         return False
     if name in {"dota 2", "dota2"} and key in {DYNAMIC_RESOLUTION, UPSCALING, UPSCALING_MODE, FRAME_GENERATION, QUICK_PRESET}:
         return False

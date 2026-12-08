@@ -1,0 +1,13 @@
+Game: Horizon Zero Dawn™ Remastered
+Platform: Steam
+Issue: TBD
+Phase: COMPLETE (2026-12-08). First launch on .9 (Steam App ID 2561580, exe ProductVersion 1.5.89.0) populated HKEY_CURRENT_USER\Software\Guerrilla Games\Horizon Zero Dawn Remastered\Graphics (fingerprint e3ca7b744fe2b1e070743563009ab737ccc5583de8bd47dd4408eddfeba65ee6). Passed 43/43 Round A cases + Round B Live Launch/Process-Guard/Persistence check on .9 (L3 write_verified across all 8 writable settings).
+
+Stage 1-5 (First Launch + Registry Discovery + Profile/Writer Update) - DONE (2026-12-08)
+- Installed on .9 at D:\SteamLibrary\steamapps\common\Horizon Zero Dawn Remastered (HorizonZeroDawnRemastered.exe, ProductVersion 1.5.89.0, detect_anticheat()=[]).
+- Accepted Steam EULA on .9 and launched game to populate HKEY_CURRENT_USER\Software\Guerrilla Games\Horizon Zero Dawn Remastered\Graphics (baseline: 1920x1080, Borderless Fullscreen, VSync=On, 60 FPS, On (Target: 60 FPS), XeSS Quality, FrameGen=Off).
+- Updated config_manager/profiles/horizon-zero-dawn-remastered.json with required_keys and verified[] (L3 across resolution, screen_mode, vsync, frame_limit, dynamic_resolution, upscaling, upscaling_mode, frame_generation).
+
+Stage 6 (Round A + Round B Live Validation on .9) - DONE (2026-12-08)
+- Round A: 43/43 guarded backup_and_write -> read-back -> snapshot restore cases passed across all 8 writable settings.
+- Round B: verified running-process guard blocks writes while HorizonZeroDawnRemastered.exe / crs-handler.exe are active (game_running:HorizonZeroDawnRemastered.exe,crs-handler.exe); wrote resolution=1600x900, screen_mode=Windowed, vsync=Off, frame_limit=120 FPS, dynamic_resolution=On (Target: 120 FPS), upscaling=FSR, upscaling_mode=Balanced, frame_generation=Frame Gen: On -> launched via Steam App ID 2561580 -> confirmed 100% persistence of all 8 settings after closing -> restored baseline Registry snapshot with zero diff.

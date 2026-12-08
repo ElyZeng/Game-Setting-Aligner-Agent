@@ -1504,19 +1504,25 @@ def _write_registry_json(
     if val is not None and "DynamicResolutionTargetFPS" in gfx:
         if val == "Off":
             gfx["DynamicResolutionTargetFPS"] = 0
+        elif val == "On":
+            gfx["DynamicResolutionTargetFPS"] = 60
+        else:
+            m_dr = re.search(r"(\d+)\s*FPS", val)
+            if m_dr:
+                gfx["DynamicResolutionTargetFPS"] = int(m_dr.group(1))
 
     # Upscaling
     val = settings.get(UPSCALING)
     mode = settings.get(UPSCALING_MODE)
     if "UpscaleMethod" in gfx or "UpscaleQuality" in gfx:
         if val is not None and "UpscaleMethod" in gfx:
-            method_map = {"Off": 0, "DLSS": 1, "FSR": 2, "CAS": 3, "XeSS": 4}
+            method_map = {"Off": 0, "DLSS": 1, "PICO": 1, "FSR": 2, "CAS": 3, "XeSS": 4}
             for k, v in method_map.items():
                 if k in val:
                     gfx["UpscaleMethod"] = v
                     break
         if mode is not None and "UpscaleQuality" in gfx:
-            quality_map = {"Ultra Performance": 0, "Performance": 1, "Balanced": 2, "Quality": 3, "Ultra Quality": 4}
+            quality_map = {"Ultra Performance": 0, "Performance": 1, "Balanced": 2, "Quality": 3, "Dynamic": 3, "Ultra Quality": 4}
             if mode in quality_map:
                 gfx["UpscaleQuality"] = quality_map[mode]
     elif "SSAAMethod" in gfx:
@@ -1598,8 +1604,10 @@ def _write_registry_json(
         else:
             if "FrameGen" in gfx:
                 gfx["FrameGen"] = 0 if val == "Off" else 1
-            if "DLSSG" in gfx:
+            if "DLSSG" in gfx and "FrameGen" not in gfx:
                 gfx["DLSSG"] = 0 if val == "Off" else 1
+            elif "DLSSG" in gfx and val == "Off":
+                gfx["DLSSG"] = 0
 
     # Quick Preset
     val = settings.get(QUICK_PRESET)
@@ -1823,6 +1831,79 @@ def _write_crimson_desert_xml(
         for k in ("QuickPreset", "preset", "GraphicPreset"):
             result = _replace_xml_option(result, k, val)
             result = _replace_xml_attr(result, "EngineOption", k, val)
+
+    return result
+
+
+# ── Street Fighter 6 INI Writer ─────────────────────────────────────
+
+def _write_sf6_ini(
+    content: str, settings: Dict[str, Optional[str]]
+) -> str:
+    """Patch Street Fighter 6 RE Engine config.ini with new settings."""
+    result = content
+    kv = _parse_ini_kv(result)
+
+    # Resolution — match against DisplayModeN_Width / DisplayModeN_Height if available,
+    # or update the active FullScreenDisplayMode's dimensions when not in the table.
+    val = settings.get(RESOLUTION)
+    if val and "x" in val:
+        w, h = [part.strip() for part in val.split("x", 1)]
+        matched_idx: Optional[str] = None
+        for key, k_val in kv.items():
+            m = re.match(r"^DisplayMode(\d+)_Width$", key)
+            if m and k_val == w:
+                idx = m.group(1)
+                if kv.get(f"DisplayMode{idx}_Height") == h:
+                    matched_idx = idx
+        if matched_idx is not None:
+            result = _replace_ini_value(result, "FullScreenDisplayMode", matched_idx)
+        else:
+            cur_idx = kv.get("FullScreenDisplayMode", "0")
+            result = _replace_ini_value(result, f"DisplayMode{cur_idx}_Width", w)
+            result = _replace_ini_value(result, f"DisplayMode{cur_idx}_Height", h)
+
+    # Screen Mode
+    val = settings.get(SCREEN_MODE)
+    if val is not None:
+        if val == "Fullscreen":
+            result = _replace_ini_value(result, "FullScreenMode", "true")
+            result = _replace_ini_value(result, "WindowMode", "Normal")
+        elif val == "Borderless Windowed":
+            result = _replace_ini_value(result, "FullScreenMode", "false")
+            result = _replace_ini_value(result, "WindowMode", "Borderless")
+        elif val == "Windowed":
+            result = _replace_ini_value(result, "FullScreenMode", "false")
+            result = _replace_ini_value(result, "WindowMode", "Normal")
+
+    # VSync
+    val = settings.get(VSYNC)
+    if val is not None:
+        result = _replace_ini_value(result, "VSync", "True" if val == "On" else "False")
+
+    # Frame Limit
+    val = settings.get(FRAME_LIMIT)
+    if val is not None:
+        if val == "Unlimited":
+            result = _replace_ini_value(result, "MaxFramerate", "0")
+        else:
+            try:
+                fps = int(float(val.replace(" FPS", "")))
+                result = _replace_ini_value(result, "MaxFramerate", str(fps))
+            except ValueError:
+                pass
+
+    # Upscaling
+    val = settings.get(UPSCALING)
+    if val is not None:
+        result = _replace_ini_value(
+            result, "UpscaleType", "None" if val in ("Off", "None") else val
+        )
+
+    # Quick Preset
+    val = settings.get(QUICK_PRESET)
+    if val is not None and val not in ("N/A", "—"):
+        result = _replace_ini_value(result, "GlobalSettings", val)
 
     return result
 

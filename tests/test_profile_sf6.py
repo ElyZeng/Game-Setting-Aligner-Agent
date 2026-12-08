@@ -91,20 +91,40 @@ class TestReadParity:
                 assert result == extract_key_settings(other_name, _files(content))
 
 
-class TestWriteUnchanged:
-    """Confirms write_settings() still reports the pre-existing "unknown
-    parser type" skip for this title now that a profile exists - this was
-    already true before this migration (see _detect_parser_type's dedicated
-    "street fighter 6" guard) and must stay true."""
+class TestWriteSupported:
+    """Confirms write_settings() routes Street Fighter 6 through the profile's
+    sf6_write writer_fn and round-trips all supported settings through _parse_sf6."""
 
-    def test_write_settings_still_reports_unknown_parser_type(self, tmp_path):
-        content = _config()
+    def test_write_settings_round_trips_all_supported_fields(self, tmp_path):
+        content = (
+            _config()
+            + "DisplayMode181_Width=1920\nDisplayMode181_Height=1080\n"
+            + "DisplayMode218_Width=2560\nDisplayMode218_Height=1440\n"
+        )
         path = tmp_path / "config.ini"
         path.write_text(content, encoding="utf-8")
 
-        results = write_settings(GAME, _files(content, str(path)), {"vsync": "Off"})
+        results = write_settings(
+            GAME,
+            _files(content, str(path)),
+            {
+                "resolution": "1920x1080",
+                "screen_mode": "Borderless Windowed",
+                "vsync": "Off",
+                "frame_limit": "120 FPS",
+                "upscaling": "FSR",
+                "quick_preset": "High",
+            },
+        )
 
         assert results == [
-            {"path": "", "status": "skipped", "detail": f"Unknown parser type for '{GAME}'"}
+            {"path": str(path), "status": "ok", "detail": "Street Fighter 6 config.ini written"}
         ]
-        assert path.read_text(encoding="utf-8") == content
+        updated = path.read_text(encoding="utf-8")
+        parsed = extract_key_settings(GAME, _files(updated, str(path)))
+        assert parsed["resolution"] == "1920x1080"
+        assert parsed["screen_mode"] == "Borderless Windowed"
+        assert parsed["vsync"] == "Off"
+        assert parsed["frame_limit"] == "120 FPS"
+        assert parsed["upscaling"] == "FSR"
+        assert parsed["quick_preset"] == "High"
