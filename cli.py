@@ -32,6 +32,11 @@ from main import __version__
 # ── helpers ──────────────────────────────────────────────────────────
 
 def _json_out(data):
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     print(json.dumps(data, indent=2, ensure_ascii=False))
 
 

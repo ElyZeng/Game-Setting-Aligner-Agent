@@ -181,6 +181,13 @@ def game_structural_fingerprint(
         ]
         if scoped:
             files = scoped
+    elif "horizon zero dawn" in game.casefold() or "death stranding 2" in game.casefold():
+        scoped = [
+            config_file for config_file in files
+            if config_file.get("type") == "registry"
+        ]
+        if scoped:
+            files = scoped
     return structural_fingerprint(files)
 
 

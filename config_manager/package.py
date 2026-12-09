@@ -172,6 +172,9 @@ class ConfigPackage:
                 sidecar = self._forza_fullscreen_sidecar(cfg["expanded_path"], cfg["content"])
                 if sidecar is not None:
                     targets.append(sidecar)
+                if "hogwarts legacy" in game_name.casefold():
+                    from .settings_writer import hogwarts_auxiliary_paths
+                    targets.extend(hogwarts_auxiliary_paths([cfg]))
         self._backup_existing(targets)
 
         restored: Dict[str, List[str]] = {}
@@ -179,8 +182,21 @@ class ConfigPackage:
             restored_paths: List[str] = []
             config_files = game_data.get("config_files", [])
             for cfg in config_files:
-                # Skip registry entries – we can't write back to the registry
                 if cfg.get("type") == "registry":
+                    reg_path = cfg.get("registry_path") or cfg.get("expanded_path") or ""
+                    content = cfg.get("content")
+                    if not reg_path or not content or cfg.get("error"):
+                        continue
+                    try:
+                        from . import registry_io
+                        current = registry_io.read_key_as_json(reg_path)
+                        if current.get("found") and current.get("content"):
+                            changes = registry_io.diff_changes(current["content"], content)
+                            if changes:
+                                registry_io.write_changes(reg_path, changes)
+                            restored_paths.append(reg_path)
+                    except Exception:
+                        pass
                     continue
                 path = cfg.get("expanded_path", "")
                 content = cfg.get("content")
@@ -201,6 +217,16 @@ class ConfigPackage:
                             sidecar, bytes([1 if self._forza_fullscreen_value(content) == "1" else 0])
                         )
                         restored_paths.append(sidecar)
+                    if "hogwarts legacy" in game_name.casefold() and os.path.basename(path).lower() == "gameusersettings.ini":
+                        from .settings_parser import extract_key_settings
+                        from .settings_writer import hogwarts_auxiliary_paths, patch_hogwarts_saved_user_options_bytes
+                        parsed_hl = extract_key_settings(game_name, [cfg])
+                        for sav_p in hogwarts_auxiliary_paths([cfg]):
+                            if os.path.isfile(sav_p):
+                                patched_sav = patch_hogwarts_saved_user_options_bytes(Path(sav_p).read_bytes(), parsed_hl)
+                                if patched_sav is not None:
+                                    atomic_write_bytes(sav_p, patched_sav)
+                                    restored_paths.append(sav_p)
                 except Exception:
                     pass
             restored[game_name] = restored_paths
